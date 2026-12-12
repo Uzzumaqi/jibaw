@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, Suspense } from 'react'
+import { useEffect, useState, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
@@ -26,10 +26,13 @@ function SearchContent() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [cart, setCart] = useState([])
+  const [showCart, setShowCart] = useState(false)
+  const timerRef = useRef(null)
 
   useEffect(() => {
     const saved = localStorage.getItem('jibaw_cart')
     if (saved) setCart(JSON.parse(saved))
+    return () => { if (timerRef.current) clearTimeout(timerRef.current) }
   }, [])
 
   useEffect(() => {
@@ -49,19 +52,55 @@ function SearchContent() {
   }, [q])
 
   function addToCart(item) {
-  const found = cart.find(i => i.id === item.id)
-  let next
-  if (found) {
-    next = cart.map(i => i.id === item.id ? { ...i, qty: (i.qty || 1) + 1 } : i)
-  } else {
-    next = [...cart, { ...item, qty: 1 }]
+    const found = cart.find(i => i.id === item.id)
+    let next
+    if (found) {
+      next = cart.map(i => i.id === item.id ? { ...i, qty: (i.qty || 1) + 1 } : i)
+    } else {
+      next = [...cart, { ...item, qty: 1 }]
+    }
+    setCart(next)
+    localStorage.setItem('jibaw_cart', JSON.stringify(next))
+
+    // ===== NAFS L'NOTIFICATION DYAL BRANCH - L'FO9 - KAY-T-MSE7 MEN BE3D 4s =====
+    setShowCart(true)
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(() => setShowCart(false), 4000)
   }
-  setCart(next)
-  localStorage.setItem('jibaw_cart', JSON.stringify(next))
-}
+
+  const totalQty = cart.reduce((s, i) => s + (i.qty || 1), 0)
 
   return (
     <div style={{ padding: 20, maxWidth: 800, margin: '0 auto', fontFamily: 'sans-serif' }}>
+
+      {/* ===== NOTIFICATION - L'FO9 TAHT NAV BAR - KAY-T-MSE7 MEN BE3D 4s ===== */}
+      {cart.length > 0 && showCart && (
+        <Link href="/checkout" style={{
+          position: 'fixed',
+          top: 80,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 50,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          background: '#5e5e5e',
+          color: 'white',
+          padding: '12px 18px',
+          borderRadius: 999,
+          textDecoration: 'none',
+          fontWeight: 'bold',
+          boxShadow: '0 10px 25px rgba(0,0,0,0.3)',
+          whiteSpace: 'nowrap',
+        }}>
+          <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 md:h-4 w-auto object-contain" /> عرض السلة ({totalQty}) →
+          <span
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowCart(false); if (timerRef.current) clearTimeout(timerRef.current) }}
+            style={{ background: 'transparent', width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, cursor: 'pointer' }}
+          >✕</span>
+        </Link>
+      )}
+
       <h1 style={{ fontSize: 28, fontWeight: 'bold', marginBottom: 4 }}>نتائج البحث: {q}</h1>
       <p style={{ color: '#666', marginBottom: 16 }}>{loading ? 'جارٍ البحث...' : `${items.length} نتيجة`}</p>
 
@@ -108,11 +147,7 @@ function SearchContent() {
         ))}
       </div>
 
-      {cart.length > 0 && (
-        <Link href="/checkout" style={{ display: 'block', textAlign: 'center', background: '#111', color: 'white', padding: 15, borderRadius: 12, marginTop: 20, textDecoration: 'none' }}>
-          عرض سلة التسوق ({cart.length}) →
-        </Link>
-      )}
+      {/* 7EYEDNA L'BOUTON L'9DIM LI KAN L'TEHT - MA-B9ACH */}
     </div>
   )
 }
