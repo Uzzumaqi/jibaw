@@ -33,7 +33,7 @@ export default function Home() {
               className="w-full p-4 rounded-xl bg-[#FFF1E0] border border-orange-200 outline-none"
             />
             <button className="block mt-3 w-full bg-[#F97316] text-white text-center py-4 rounded-xl font-black text-lg">
-              اطلب دابا ›
+             ابحث الآن ›
             </button>
           </form>
           <p className="mt-3 text-sm text-gray-700 text-center">🕒 التوصيل في 30 دقيقة • تتبع طلبك لحظة بلحظة • دفع عند التوصيل</p>

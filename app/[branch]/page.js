@@ -83,7 +83,7 @@ export default function BranchPage() {
     // ===== L'JADID - NOTIFICATION L'FO9 - KAY-T-MSE7 MEN BE3D 5s =====
     setShowCart(true)
     if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => setShowCart(false), 5000)
+    timerRef.current = setTimeout(() => setShowCart(false), 4000)
   }
 
   const totalQty = cart.reduce((s, i) => s + (i.qty || 1), 0)
@@ -114,7 +114,7 @@ export default function BranchPage() {
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 md:h-4 w-auto object-contain" /> عرض السلة ({totalQty}) →
           <span
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowCart(false); if (timerRef.current) clearTimeout(timerRef.current) }}
-            style={{ background: 'rgba(255,255,255,0.25)', width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, cursor: 'pointer' }}
+            style={{ background: 'rgba(255,255,255,0.25)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, cursor: 'pointer' }}
           >✕</span>
         </Link>
       )}
@@ -154,7 +154,7 @@ export default function BranchPage() {
               <img
                 src={item.image_url}
                 alt={item.name}
-                style={{ width: '100%', height: 170, objectFit: 'cover' }}
+                style={{ width: '100%', height: 170, objectFit: 'contain' }}
               />
             ) : (
               <div style={{ width: '100%', height: 170, background: '#FFE4C7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 56 }}>
@@ -165,7 +165,7 @@ export default function BranchPage() {
               <b style={{ fontSize: 16 }}>{item.name}</b>
               <p style={{ margin: 0, color: '#666', fontSize: 13, flex: 1 }}>{item.description}</p>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-                <b style={{ fontSize: 17 }}>{item.price} درهم</b>
+                <b style={{ fontSize: 17, color: '#ff4d00'}}>{item.price} درهم</b>
                 <button onClick={() => addToCart(item)} style={{ background: '#16a34a', color: 'white', border: 'none', padding: '8px 16px', borderRadius: 8, cursor: 'pointer', fontWeight: 'bold' }}>
                   إضافة
                 </button>
