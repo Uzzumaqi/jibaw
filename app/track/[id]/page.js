@@ -1,0 +1,68 @@
+'use client'
+import { useParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
+
+export default function Track() {
+  const params = useParams()
+  const id = params?.id || ''
+  const [status, setStatus] = useState('new')
+  const [isMakla, setIsMakla] = useState(true)
+
+  useEffect(() => {
+    const saved = localStorage.getItem('jibaw_last_branches')
+    if (saved) {
+      const branches = JSON.parse(saved)
+      setIsMakla(branches.includes('makla'))
+    }
+    // N-jibo l'status l'7a9i9i men Admin
+    if (id) {
+      fetch('/api/orders').then(r => r.json()).then(list => {
+        const arr = Array.isArray(list) ? list : list.orders || []
+        const found = arr.find(o => o.id === id)
+        if (found?.status) setStatus(found.status)
+      })
+    }
+  }, [id])
+
+  // Kifach kan-7awlo status l steps
+  const isPreparing = status === 'preparing' || status === 'delivering' || status === 'delivered'
+  const isDelivering = status === 'delivering' || status === 'delivered'
+  const isDelivered = status === 'delivered'
+
+  const steps = [
+    { t: 'تم تأكيد الطلب', done: true, time: '14:32' },
+    ...(isMakla ? [{ t: 'قيد التحضير في المطعم', done: isPreparing, time: isPreparing ? 'الآن' : '' }] : []),
+    { t: 'السائق في الطريق', done: isDelivering },
+    { t: 'تم التوصيل', done: isDelivered },
+  ]
+
+  return (
+    <div className="max-w-3xl mx-auto bg-white rounded-3xl p-6 shadow">
+      <div className="text-center">
+        <div className="text-6xl"><img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping-bag.png" alt="Jibaw" className="h-16 md:h-16 w-auto object-contain m-auto" /></div>
+        <h2 className="text-2xl font-black mt-2">تم استلام طلبك بنجاح! شكراً ليك</h2>
+        <p className="text-gray-500">طلب رقم #JIB-{id.slice(0, 4)} - غادي يوصلك في 25-30 دقيقة</p>
+      </div>
+
+      <div className="h-64 bg-green-100 rounded-2xl mt-6 relative flex items-center justify-center overflow-hidden">
+        <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/map.png" alt="Beni Mellal" className="absolute inset-0 w-full h-full object-cover opacity-70" />
+        <div className="relative bg-white px-4 py-2 rounded-full shadow font-bold">🛵 إلياس - في الطريق إليك</div>
+      </div>
+
+      <div className="mt-6 space-y-3">
+        {steps.map((s,i) => (
+          <div key={i} className="flex gap-3 items-center">
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white ${s.done ? 'bg-green-500' : 'bg-gray-300'}`}>{s.done ? '✓' : i+1}</div>
+            <div className="font-bold">{s.t}</div>
+            <div className="text-sm text-gray-500">{s.time || 'قريباً'}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-3 mt-6">
+        <a href="https://wa.me/212680293570" className="flex-1 bg-green-500 text-white text-center py-3 rounded-xl font-bold">واتساب - السائق</a>
+        <a href="tel:0680293570" className="flex-1 bg-jibaw text-white text-center py-3 rounded-xl font-bold">اتصل بالسائق 📞</a>
+      </div>
+    </div>
+  )
+}
