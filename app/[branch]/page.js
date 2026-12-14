@@ -10,9 +10,10 @@ const BRANCHES = {
   ba9ala: { title: 'تقضية / بقالة', emoji: '🧺' },
   electroniques: { title: 'إلكترونيات', emoji: '📱' },
   kotob: { title: 'كتب', emoji: '📚' },
+  wroud: { title: 'ورود', emoji: '🌹' },
+  cakes: { title: 'كيك / عيد ميلاد', emoji: '🎂' },
 }
 
-// Tarjama dyal l'categories - li kat-kteb f Supabase -> chno y-ban l'client
 const CATEGORY_LABELS = {
   ftour: 'فطور 🍳',
   ghda: 'غداء 🍲',
@@ -31,6 +32,16 @@ const CATEGORY_LABELS = {
   audio: 'صوتيات 🔊',
   madrasa: 'مدرسة 🎒',
   fournitures: 'أدوات 📚',
+  bouquet: 'باقة ورد 💐',
+  rose: 'ورد أحمر 🌹',
+  single: 'وردة وحدة 🌷',
+  combo: 'ورد + شوكولاطة 🍫🌹',
+  newyear: 'رأس السنة 🎆',
+  chocolat: 'كيك شوكولاطة 🍫',
+  fruits: 'كيك فواكه 🍓',
+  anniversaire: 'كيك عيد ميلاد 🎂',
+  mini: 'كيك صغير 🧁',
+  newyear_cake: 'كيك رأس السنة 🎆',
 }
 
 export default function BranchPage() {
@@ -39,6 +50,7 @@ export default function BranchPage() {
   const [cart, setCart] = useState([])
   const [showCart, setShowCart] = useState(false)
   const [selectedCat, setSelectedCat] = useState('all')
+  const [expandedIds, setExpandedIds] = useState([])
   const timerRef = useRef(null)
   const info = BRANCHES[branch] || { title: branch, emoji: '📦' }
 
@@ -56,18 +68,19 @@ export default function BranchPage() {
     load()
     const saved = localStorage.getItem('jibaw_cart')
     if (saved) setCart(JSON.parse(saved))
-    // Ila khrejna men l'page - n-7eydo l'timer
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }
   }, [branch])
 
-  // N-jebdo l'categories li kaynin f had l'branch - automatiquement men Supabase
   const categories = useMemo(() => {
     const uniq = [...new Set(items.map(i => i.category).filter(Boolean))]
     return uniq
   }, [items])
 
-  // N-filteriw l'produits 7asab l'category li khtar l'client
   const filtered = selectedCat === 'all' ? items : items.filter(i => i.category === selectedCat)
+
+  function toggleDesc(id) {
+    setExpandedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  }
 
   function addToCart(item) {
     const found = cart.find(i => i.id === item.id)
@@ -79,8 +92,6 @@ export default function BranchPage() {
     }
     setCart(next)
     localStorage.setItem('jibaw_cart', JSON.stringify(next))
-
-    // ===== L'JADID - NOTIFICATION L'FO9 - KAY-T-MSE7 MEN BE3D 5s =====
     setShowCart(true)
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => setShowCart(false), 4000)
@@ -91,7 +102,6 @@ export default function BranchPage() {
   return (
     <div style={{ padding: 20, maxWidth: 800, margin: '0 auto', fontFamily: 'sans-serif' }}>
 
-      {/* ===== NOTIFICATION - L'FO9 TAHT NAV BAR - KAY-T-MSE7 MEN BE3D 5s ===== */}
       {cart.length > 0 && showCart && (
         <Link href="/checkout" style={{
           position: 'fixed',
@@ -121,7 +131,13 @@ export default function BranchPage() {
 
       <h1 style={{ fontSize: 28, fontWeight: 'bold', marginBottom: 12 }}>{info.title}</h1>
 
-      {/* ===== CATEGORIES - KAY-TLE3O MEN SUPABASE AUTOMATIQUEMENT ===== */}
+      {(branch === 'wroud' || branch === 'cakes') && (
+        <div style={{ background: '#FEF3C7', border: '1px solid #F59E0B', borderRadius: 16, padding: 14, marginBottom: 16, textAlign: 'center' }}>
+          <b style={{ fontSize: 16 }}>🎆 رأس السنة - اطلب دابا قبل ما يساليو!</b>
+          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#666' }}>التوصيل ف 25 دقيقة ف بني ملال - و نكتبو ليك الرسالة اللي بغيتي فابور</p>
+        </div>
+      )}
+
       {categories.length > 0 && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
           <button onClick={() => setSelectedCat('all')} style={{
@@ -147,35 +163,85 @@ export default function BranchPage() {
 
       {filtered.length === 0 && <p>لا توجد منتجات في هذا القسم.</p>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
-        {filtered.map((item) => (
-          <div key={item.id} style={{ border: '1px solid #ddd', borderRadius: 16, overflow: 'hidden', background: 'white', display: 'flex', flexDirection: 'column' }}>
-            {item.image_url ? (
-              <img
-                src={item.image_url}
-                alt={item.name}
-                style={{ width: '100%', height: 170, objectFit: 'contain' }}
-              />
-            ) : (
-              <div style={{ width: '100%', height: 170, background: '#FFE4C7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 56 }}>
-                {info.emoji}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14, alignItems: 'start' }}>
+        {filtered.map((item) => {
+          const isExpanded = expandedIds.includes(item.id)
+          return (
+            <div key={item.id} style={{
+              border: '1px solid #eee',
+              borderRadius: 20,
+              overflow: 'hidden',
+              background: 'white',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.06)',
+              minHeight: 360,
+            }}>
+              {/* HNA L'FIX - TSWIRA KAT-3MER L'BOX KAMEL */}
+              <div style={{ width: '100%', height: 180, background: '#f5f5f5', overflow: 'hidden', flexShrink: 0 }}>
+                {item.image_url ? (
+                  <img src={item.image_url} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                ) : (
+                  <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, background: '#FFE4C7' }}>{info.emoji}</div>
+                )}
               </div>
-            )}
-            <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
-              <b style={{ fontSize: 16 }}>{item.name}</b>
-              <p style={{ margin: 0, color: '#666', fontSize: 13, flex: 1 }}>{item.description}</p>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-                <b style={{ fontSize: 17, color: 'rgb(249, 115, 22)'}}>{item.price} درهم</b>
-                <button onClick={() => addToCart(item)} style={{ background: '#16a34a', color: 'white', border: 'none', padding: '8px 16px', borderRadius: 8, cursor: 'pointer', fontWeight: 'bold' }}>
-                  إضافة
-                </button>
+
+              <div style={{ height: 1, background: '#eee' }} />
+
+              <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+                <b style={{ fontSize: 16, lineHeight: 1.3, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+                  {item.name}
+                </b>
+
+                <p style={{ margin: 0, color: '#666', fontSize: 13, lineHeight: 1.4, flex: 1, wordBreak: 'break-word' }}>
+                  <span style={{
+                    display: isExpanded ? 'block' : '-webkit-box',
+                    WebkitLineClamp: isExpanded ? 'unset' : 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                  }}>
+                    {item.description}
+                  </span>
+                  {item.description && (
+                    <button
+                      onClick={() => toggleDesc(item.id)}
+                      style={{ background: 'none', border: 'none', color: '#F97316', fontWeight: 'bold', fontSize: 12, cursor: 'pointer', padding: '2px 0 0' }}
+                    >
+                      {isExpanded ? ' ▲ أقل' : '... المزيد'}
+                    </button>
+                  )}
+                </p>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: 8 }}>
+                  <b style={{ fontSize: 18, color: '#111' }}>{item.price} درهم</b>
+                  <button onClick={() => addToCart(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, width: 44, height: 44, flexShrink: 0 }}>
+                    <img 
+                      src="/plus.png" 
+                      alt="أضف" 
+                      style={{ width: 44, height: 44, display: 'block', borderRadius: '50%' }} 
+                    />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
-      {/* 7EYEDNA L'BOUTON L'9DIM LI KAN L'TEHT - MA-B9ACH */}
+      <Link href="/ay-haja" style={{ textDecoration: 'none', display: 'block', marginTop: 24 }}>
+        <div style={{ background: '#FFF7ED', border: '2px dashed #F97316', borderRadius: 16, padding: 20, textAlign: 'center' }}>
+          <div style={{ fontSize: 32 }}>🤔</div>
+          <div style={{ fontWeight: 'bold', fontSize: 17, color: '#333', marginTop: 6 }}>
+            ما لقيتيش داكشي اللي بغيتي ف {info.title} ؟
+          </div>
+          <div style={{ color: '#666', fontSize: 14, marginTop: 4 }}>
+            كتبو لينا ف أي حاجة - و حنا نجيبوه ليك لباب دارك
+          </div>
+          <div style={{ display: 'inline-block', marginTop: 12, background: '#F97316', color: 'white', padding: '10px 22px', borderRadius: 999, fontWeight: 'bold', fontSize: 15 }}>
+            كتب لينا ف أي حاجة ✍️
+          </div>
+        </div>
+      </Link>
     </div>
   )
 }

@@ -2,11 +2,20 @@
 import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
+function shortText(t, n = 2) {
+  if (!t) return ''
+  const words = t.trim().split(/\s+/)
+  if (words.length <= n) return t
+  return words.slice(0, n).join(' ') + '...'
+}
+
 export default function Track() {
   const params = useParams()
   const id = params?.id || ''
   const [status, setStatus] = useState('new')
   const [isMakla, setIsMakla] = useState(true)
+  const [orderNote, setOrderNote] = useState('')
+  const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     const saved = localStorage.getItem('jibaw_last_branches')
@@ -14,17 +23,16 @@ export default function Track() {
       const branches = JSON.parse(saved)
       setIsMakla(branches.includes('makla'))
     }
-    // N-jibo l'status l'7a9i9i men Admin
     if (id) {
       fetch('/api/orders').then(r => r.json()).then(list => {
         const arr = Array.isArray(list) ? list : list.orders || []
         const found = arr.find(o => o.id === id)
         if (found?.status) setStatus(found.status)
+        if (found?.note) setOrderNote(found.note)
       })
     }
   }, [id])
 
-  // Kifach kan-7awlo status l steps
   const isPreparing = status === 'preparing' || status === 'delivering' || status === 'delivered'
   const isDelivering = status === 'delivering' || status === 'delivered'
   const isDelivered = status === 'delivered'
@@ -37,12 +45,29 @@ export default function Track() {
   ]
 
   return (
-    <div className="max-w-3xl mx-auto bg-white rounded-3xl p-6 shadow">
+    <div className="max-w-3xl mx-auto bg-white rounded-3xl p-6 shadow overflow-hidden">
       <div className="text-center">
         <div className="text-6xl"><img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping-bag.png" alt="Jibaw" className="h-16 md:h-16 w-auto object-contain m-auto" /></div>
         <h2 className="text-2xl font-black mt-2">تم استلام طلبك بنجاح! شكراً ليك</h2>
         <p className="text-gray-500">طلب رقم #JIB-{id.slice(0, 4)} - غادي يوصلك في 25-30 دقيقة</p>
       </div>
+
+      {/* HNA - l'talab dyalek - m-9te3 */}
+      {orderNote && (
+        <div className="mt-6 bg-orange-50 border border-orange-200 rounded-2xl p-4 overflow-hidden break-words">
+          <b className="text-sm text-gray-600">شنو طلبتي:</b>
+          <p className="font-bold break-words mt-1">
+            <span className={expanded ? 'whitespace-normal break-words' : 'whitespace-nowrap overflow-hidden text-ellipsis inline-block max-w-full align-bottom'}>
+              {expanded ? orderNote : shortText(orderNote, 2)}
+            </span>
+            {orderNote.trim().split(/\s+/).length > 2 && (
+              <button onClick={() => setExpanded(!expanded)} className="text-jibaw text-xs font-bold mr-1">
+                {expanded ? ' ▲ أقل' : ' ▼ المزيد'}
+              </button>
+            )}
+          </p>
+        </div>
+      )}
 
       <div className="h-64 bg-green-100 rounded-2xl mt-6 relative flex items-center justify-center overflow-hidden">
         <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/map.png" alt="Beni Mellal" className="absolute inset-0 w-full h-full object-cover opacity-70" />
@@ -52,7 +77,7 @@ export default function Track() {
       <div className="mt-6 space-y-3">
         {steps.map((s,i) => (
           <div key={i} className="flex gap-3 items-center">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white ${s.done ? 'bg-green-500' : 'bg-gray-300'}`}>{s.done ? '✓' : i+1}</div>
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0 ${s.done ? 'bg-green-500' : 'bg-gray-300'}`}>{s.done ? '✓' : i+1}</div>
             <div className="font-bold">{s.t}</div>
             <div className="text-sm text-gray-500">{s.time || 'قريباً'}</div>
           </div>

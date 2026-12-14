@@ -83,3 +83,18 @@ export async function PATCH(req) {
     return Response.json({ error: e.message }, { status: 500 })
   }
 }
+
+// HNA JEDID - Mli l'admin kay-mse7 commande
+export async function DELETE(req) {
+  try {
+    const { searchParams } = new URL(req.url)
+    const id = searchParams.get('id')
+    if (!id) return Response.json({ error: 'id na9s' }, { status: 400 })
+
+    const { error } = await supabase.from('orders').delete().eq('id', id)
+    if (error) return Response.json({ error: error.message }, { status: 500 })
+    return Response.json({ ok: true })
+  } catch (e) {
+    return Response.json({ error: e.message }, { status: 500 })
+  }
+}

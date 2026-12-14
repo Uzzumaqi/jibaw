@@ -5,11 +5,14 @@ export default function Home() {
   const [search, setSearch] = useState('')
 
   const cats = [
-    { name: 'ماكلة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/diet.png', link: '/makla' },
-    { name: 'أدوية / صيدلية', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/medicine.png', link: '/saydaliya' },
-    { name: 'تقضية / بقالة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/store.png', link: '/ba9ala' },
-    { name: 'إلكترونيات', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/electronic-devices.png', link: '/electroniques' },
-    { name: 'كتب', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/book.png', link: '/kotob' },
+    { name: 'ماكلة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/burger.png', link: '/makla' },
+    { name: 'أدوية / صيدلية', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/medicine%20(1).png', link: '/saydaliya' },
+    { name: 'تقضية / بقالة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/cart.png', link: '/ba9ala' },
+    { name: 'إلكترونيات', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/responsive.png', link: '/electroniques' },
+    { name: 'كتب', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/stack-of-books.png', link: '/kotob' },
+    // HNA JEDID - Wroud + Cakes
+    { name: 'ورود', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/flower-bouquet.png', link: '/wroud' },
+    { name: 'كيك / عيد ميلاد', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/cake.png', link: '/cakes' },
     { name: 'أي حاجة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/donot-know.png', link: '/ay-haja' },
   ]
 
@@ -43,11 +46,25 @@ export default function Home() {
         </div>
       </section>
 
+      {/* HNA JEDID - Banner New Year - Wroud + Cakes */}
+      <section className="mt-4 rounded-2xl overflow-hidden bg-gradient-to-l from-red-500 via-orange-500 to-yellow-400 p-[1px]">
+        <div className="bg-[#1A1A1A] rounded-2xl p-5 md:p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="text-center md:text-right">
+            <div className="text-white text-xl md:text-2xl font-black">🎆 رأس السنة قرب - وجدتي الهدية؟</div>
+            <p className="text-gray-300 text-sm mt-1">باقة ورد + كيك رأس السنة - توصيل 25 دقيقة ف بني ملال - و نكتبو ليك الرسالة فابور</p>
+          </div>
+          <div className="flex gap-2 shrink-0">
+            <a href="/wroud" className="bg-red-500 text-white px-5 py-3 rounded-full font-black text-sm">🌹 شوف الورود</a>
+            <a href="/cakes" className="bg-white text-black px-5 py-3 rounded-full font-black text-sm">🎂 شوف الكيك</a>
+          </div>
+        </div>
+      </section>
+
       {/* SECTION شنو بغيتي */}
       <section className="bg-white rounded-2xl mt-4 p-6 md:p-8">
         <h2 className="text-2xl md:text-3xl font-black text-center mb-1">شنو بغيتي اليوم؟</h2>
         <p className="text-center text-gray-500 mb-6">{search ? `النتائج ديال "${search}"` : 'ختار شنو بغيتي و حنا نجيبوه ليك'}</p>
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+        <div className="grid grid-cols-3 md:grid-cols-4 gap-3">
           {filtered.length === 0 && <div className="col-span-full text-center py-6 font-bold">ماكاينش هاد المقال - جرب تكتب ف "أي حاجة" و نجيبوه ليك 📦</div>}
           {filtered.map((c) => (
             <a key={c.name} href={c.link} className="border border-orange-200 rounded-xl p-4 text-center hover:shadow-md bg-white">
