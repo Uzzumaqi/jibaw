@@ -214,11 +214,11 @@ export default function BranchPage() {
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: 8 }}>
                   <b style={{ fontSize: 18, color: '#111' }}>{item.price} درهم</b>
-                  <button onClick={() => addToCart(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, width: 44, height: 44, flexShrink: 0 }}>
+                  <button onClick={() => addToCart(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, width: 32, height: 32, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <img 
                       src="/plus.png" 
                       alt="أضف" 
-                      style={{ width: 44, height: 44, display: 'block', borderRadius: '50%' }} 
+                      style={{ width: 32, height: 32, display: 'block', objectFit: 'contain' }} 
                     />
                   </button>
                 </div>
