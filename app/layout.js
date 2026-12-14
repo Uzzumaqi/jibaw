@@ -1,5 +1,6 @@
 import './globals.css'
 import { Tajawal } from 'next/font/google'
+import CartBadge from './CartBadge'
 
 const tajawal = Tajawal({
   subsets: ['arabic'],
@@ -32,7 +33,11 @@ export default function RootLayout({ children }) {
               <div className="hidden md:flex items-center gap-1 border border-orange-300 rounded-full px-3 py-1.5 text-sm font-bold text-gray-700">
                 <span>📍</span> بني ملال، المغرب <span className="text-xs">▼</span>
               </div>
-              <a href="/checkout" className="bg-jibaw text-white px-4 py-2 rounded-full font-bold text-sm md:text-base"><img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 md:h-4 w-auto object-contain" /></a>
+              {/* HNA JEDID - Cart m3a Badge */}
+              <a href="/checkout" className="relative bg-jibaw text-white px-4 py-2 rounded-full font-bold text-sm md:text-base inline-flex items-center">
+                <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 md:h-4 w-auto object-contain" />
+                <CartBadge />
+              </a>
             </div>
           </header>
 

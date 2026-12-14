@@ -92,6 +92,7 @@ export default function BranchPage() {
     }
     setCart(next)
     localStorage.setItem('jibaw_cart', JSON.stringify(next))
+    window.dispatchEvent(new Event('cart-updated'))
     setShowCart(true)
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => setShowCart(false), 4000)
@@ -177,7 +178,6 @@ export default function BranchPage() {
               boxShadow: '0 2px 10px rgba(0,0,0,0.06)',
               minHeight: 360,
             }}>
-              {/* HNA L'FIX - TSWIRA KAT-3MER L'BOX KAMEL - COVER + CENTER + LAZY */}
               <div style={{ width: '100%', height: 180, background: '#f5f5f5', overflow: 'hidden', flexShrink: 0 }}>
                 {item.image_url ? (
                   <img

@@ -15,19 +15,24 @@ export default function Checkout() {
     const old = JSON.parse(localStorage.getItem('jibaw_my_orders') || '[]')
     setMyOrders(old)
 
-    // N-verifiw wach chi talab wsel - ila wsel - n-mse7oh men السلة
+    // HNA L'FIX - ila talab t-mse7 mn Admin - wla delivered / cancelled - n-mse7oh mn 3nd l'client
     if (old.length > 0) {
       fetch('/api/orders').then(r => r.json()).then(list => {
         const arr = Array.isArray(list) ? list : list.orders || []
         const stillActive = old.filter(myO => {
           const real = arr.find(o => o.id === myO.id)
-          return !real || real.status !== 'delivered'
+          // Ila ma-l9inahch = t-mse7 mn Admin -> 7iydo
+          // Ila delivered / cancelled -> 7iydo
+          // Ila ba9i kayn -> khellih
+          return real && real.status !== 'delivered' && real.status !== 'cancelled'
         })
         if (stillActive.length !== old.length) {
           setMyOrders(stillActive)
           localStorage.setItem('jibaw_my_orders', JSON.stringify(stillActive))
-          if (stillActive.length === 0) localStorage.removeItem('jibaw_last_order_id')
-          else localStorage.setItem('jibaw_last_order_id', stillActive[0].id)
+          if (stillActive.length === 0) {
+            localStorage.removeItem('jibaw_last_order_id')
+            localStorage.removeItem('jibaw_last_branches')
+          } else localStorage.setItem('jibaw_last_order_id', stillActive[0].id)
         }
       }).catch(() => {})
     }
@@ -36,6 +41,7 @@ export default function Checkout() {
   function saveCart(next) {
     setCart(next)
     localStorage.setItem('jibaw_cart', JSON.stringify(next))
+    window.dispatchEvent(new Event('cart-updated'))
   }
 
   function removeItem(id) {
@@ -59,7 +65,6 @@ export default function Checkout() {
     setMsg('')
     setLoading(true)
 
-    // ===== VERIFI N'MRA 9BEL MA N-SIFTO =====
     let cleanPhone = form.phone.replace(/[\s\-\.]/g, '')
     if (cleanPhone.startsWith('+212')) cleanPhone = '0' + cleanPhone.slice(4)
     if (cleanPhone.startsWith('212')) cleanPhone = '0' + cleanPhone.slice(3)
@@ -111,6 +116,7 @@ export default function Checkout() {
       localStorage.setItem('jibaw_my_orders', JSON.stringify(oldOrders.slice(0, 10)))
 
       localStorage.removeItem('jibaw_cart')
+      window.dispatchEvent(new Event('cart-updated'))
       window.location.href = `/track/${data.order.id}`
     } catch (err) {
       setMsg('خطأ في الاتصال - حاول مرة أخرى: ' + err.message)

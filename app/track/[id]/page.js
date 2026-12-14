@@ -16,6 +16,8 @@ export default function Track() {
   const [isMakla, setIsMakla] = useState(true)
   const [orderNote, setOrderNote] = useState('')
   const [expanded, setExpanded] = useState(false)
+  const [notFound, setNotFound] = useState(false)
+  const [isCancelled, setIsCancelled] = useState(false)
 
   useEffect(() => {
     const saved = localStorage.getItem('jibaw_last_branches')
@@ -27,11 +29,50 @@ export default function Track() {
       fetch('/api/orders').then(r => r.json()).then(list => {
         const arr = Array.isArray(list) ? list : list.orders || []
         const found = arr.find(o => o.id === id)
+        // HNA L'FIX - ila ma-l9inahch = Admin mse7o
+        if (!found) {
+          setNotFound(true)
+          // Mse7o mn my_orders dyal l'client - bach ma-y-b9ach kay-ban f Checkout
+          const old = JSON.parse(localStorage.getItem('jibaw_my_orders') || '[]')
+          const next = old.filter(o => o.id !== id)
+          localStorage.setItem('jibaw_my_orders', JSON.stringify(next))
+          if (localStorage.getItem('jibaw_last_order_id') === id) {
+            localStorage.removeItem('jibaw_last_order_id')
+            localStorage.removeItem('jibaw_last_branches')
+          }
+          return
+        }
+        if (found.status === 'cancelled') {
+          setIsCancelled(true)
+          return
+        }
         if (found?.status) setStatus(found.status)
         if (found?.note) setOrderNote(found.note)
       })
     }
   }, [id])
+
+  // Ila l'talab t-mse7 mn Admin
+  if (notFound) return (
+    <div className="max-w-3xl mx-auto bg-white rounded-3xl p-8 shadow text-center">
+      <div className="text-6xl">🗑️</div>
+      <h2 className="text-2xl font-black mt-3">هاد الطلب تم حذفه</h2>
+      <p className="text-gray-500 mt-2">الطلب رقم #JIB-{id.slice(0, 4)} - تم حذفه من طرف الإدارة - ولا يمكن تتبعه.</p>
+      <p className="text-sm text-gray-500 mt-1">إلا كان هادا خطأ - عيط لينا ف الواتساب.</p>
+      <a href="/" className="inline-block mt-6 bg-jibaw text-white px-8 py-3 rounded-xl font-bold">اطلب من جديد ›</a>
+      <a href="https://wa.me/212680293570" className="block mt-3 text-green-600 font-bold">واتساب - تواصل معانا</a>
+    </div>
+  )
+
+  // Ila l'talab cancelled
+  if (isCancelled) return (
+    <div className="max-w-3xl mx-auto bg-white rounded-3xl p-8 shadow text-center">
+      <div className="text-6xl">❌</div>
+      <h2 className="text-2xl font-black mt-3">هاد الطلب تم إلغاؤه</h2>
+      <p className="text-gray-500 mt-2">الطلب رقم #JIB-{id.slice(0, 4)} - تم إلغاؤه.</p>
+      <a href="/" className="inline-block mt-6 bg-jibaw text-white px-8 py-3 rounded-xl font-bold">اطلب من جديد ›</a>
+    </div>
+  )
 
   const isPreparing = status === 'preparing' || status === 'delivering' || status === 'delivered'
   const isDelivering = status === 'delivering' || status === 'delivered'
@@ -52,7 +93,6 @@ export default function Track() {
         <p className="text-gray-500">طلب رقم #JIB-{id.slice(0, 4)} - غادي يوصلك في 25-30 دقيقة</p>
       </div>
 
-      {/* HNA - l'talab dyalek - m-9te3 */}
       {orderNote && (
         <div className="mt-6 bg-orange-50 border border-orange-200 rounded-2xl p-4 overflow-hidden break-words">
           <b className="text-sm text-gray-600">شنو طلبتي:</b>
