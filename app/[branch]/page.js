@@ -177,10 +177,15 @@ export default function BranchPage() {
               boxShadow: '0 2px 10px rgba(0,0,0,0.06)',
               minHeight: 360,
             }}>
-              {/* HNA L'FIX - TSWIRA KAT-3MER L'BOX KAMEL */}
+              {/* HNA L'FIX - TSWIRA KAT-3MER L'BOX KAMEL - COVER + CENTER + LAZY */}
               <div style={{ width: '100%', height: 180, background: '#f5f5f5', overflow: 'hidden', flexShrink: 0 }}>
                 {item.image_url ? (
-                  <img src={item.image_url} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  <img
+                    src={item.image_url}
+                    alt={item.name}
+                    loading="lazy"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', display: 'block' }}
+                  />
                 ) : (
                   <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, background: '#FFE4C7' }}>{info.emoji}</div>
                 )}
@@ -215,10 +220,10 @@ export default function BranchPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: 8 }}>
                   <b style={{ fontSize: 18, color: '#111' }}>{item.price} درهم</b>
                   <button onClick={() => addToCart(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, width: 32, height: 32, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <img 
-                      src="/plus.png" 
-                      alt="أضف" 
-                      style={{ width: 32, height: 32, display: 'block', objectFit: 'contain' }} 
+                    <img
+                      src="/plus.png"
+                      alt="أضف"
+                      style={{ width: 32, height: 32, display: 'block', objectFit: 'contain' }}
                     />
                   </button>
                 </div>

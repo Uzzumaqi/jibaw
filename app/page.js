@@ -6,9 +6,9 @@ export default function Home() {
 
   const cats = [
     { name: 'ماكلة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/burger.png', link: '/makla' },
-    { name: 'أدوية / صيدلية', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/medicine%20(1).png', link: '/saydaliya' },
-    { name: 'تقضية / بقالة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/cart.png', link: '/ba9ala' },
-    { name: 'إلكترونيات', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/responsive.png', link: '/electroniques' },
+    { name: 'أدوية / صيدلية', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/medicine.png', link: '/saydaliya' },
+    { name: 'تقضية / بقالة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/store.png', link: '/ba9ala' },
+    { name: 'إلكترونيات', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/electronic-devices.png', link: '/electroniques' },
     { name: 'كتب', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/stack-of-books.png', link: '/kotob' },
     // HNA JEDID - Wroud + Cakes
     { name: 'ورود', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/flower-bouquet.png', link: '/wroud' },
