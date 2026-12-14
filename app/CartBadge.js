@@ -28,7 +28,34 @@ export default function CartBadge() {
   if (count === 0) return null
 
   return (
-    <span className="absolute -top-1 -left-1 bg-red-500 text-white text-[11px] font-bold min-w-[20px] h-5 rounded-full flex items-center justify-center px-1 border-2 border-white z-10">
+    <span style={{
+      position: 'absolute',
+      top: -8,
+      left: -8,
+      width: 20,
+      height: 20,
+      minWidth: 20,
+      maxWidth: 32,
+      background: '#FF6B00',
+      color: '#fff',
+      fontSize: 12,
+      fontWeight: 800,
+      fontFamily: 'Arial, sans-serif', // HNA L'FIX - machi Tajawal - 7it Tajawal kay-tle3 l'ra9m l'fo9
+      lineHeight: 1,
+      borderRadius: 999,
+      display: 'grid',
+      placeItems: 'center',
+      textAlign: 'center',
+      padding: 0,
+      paddingBottom: 1, // bach y-hbet chwiya l'te7t - y-ji f l'wst b dhabt
+      margin: 0,
+      border: '1px solid #ffc400',
+      boxShadow: '0 1px 4px rgba(0,0,0,0.3)',
+      zIndex: 20,
+      pointerEvents: 'none',
+      boxSizing: 'border-box',
+      overflow: 'hidden',
+    }}>
       {count > 99 ? '99+' : count}
     </span>
   )
