@@ -8,12 +8,22 @@ const STATUS_LABELS = {
   delivered: 'توصل',
 }
 
-// Kat-9te3 l'ktba - 2 kalimat + ...
 function shortText(t, n = 2) {
   if (!t) return ''
   const words = t.trim().split(/\s+/)
   if (words.length <= n) return t
   return words.slice(0, n).join(' ') + '...'
+}
+
+// HNA JEDID - Kay-jbed vocal w photo men note, w kay-7iyed les liens men lktba
+function extractMedia(note) {
+  if (!note) return { text: '', vocal: '', photo: '' }
+  const vocal = note.match(/🎙️ Vocal: (https?:\/\/\S+)/)?.[1] || ''
+  const photo = note.match(/📷 Photo: (https?:\/\/\S+)/)?.[1] || ''
+  const text = note
+    .replace(/ \| 🎙️ Vocal: https?:\/\/\S+/g, '')
+    .replace(/ \| 📷 Photo: https?:\/\/\S+/g, '')
+  return { text, vocal, photo }
 }
 
 export default function Admin() {
@@ -65,11 +75,9 @@ export default function Admin() {
     }
   }
 
-  // HNA JEDID - Mse7 commande
   const deleteOrder = async (id) => {
     if (!confirm('واش متأكد بغيتي تمسح هاد الطلب؟')) return
     setDeletingId(id)
-    // N-7iydo men l'interface nichan - bach y-ban dghya
     const oldOrders = orders
     setOrders(prev => prev.filter(o => o.id !== id))
 
@@ -123,7 +131,8 @@ export default function Admin() {
 
       {filtered.map(o => {
         const isExpanded = expandedId === o.id
-        const wordsCount = o.note ? o.note.trim().split(/\s+/).length : 0
+        const media = extractMedia(o.note)
+        const wordsCount = media.text ? media.text.trim().split(/\s+/).length : 0
         return (
           <div key={o.id} className="bg-white p-4 rounded-2xl shadow overflow-hidden break-words">
             <div className="flex justify-between gap-2">
@@ -131,10 +140,10 @@ export default function Admin() {
               <span className="font-black text-jibaw shrink-0">{o.total} د.م</span>
             </div>
             <p className="text-gray-500 text-sm break-words">{o.address} - بني ملال</p>
-            {/* HNA L'FIX - 2 kalimat + ... */}
+
             <p className="text-sm mt-1 break-words overflow-wrap-anywhere">
               <span className={isExpanded ? 'whitespace-normal break-words' : 'whitespace-nowrap overflow-hidden text-ellipsis inline-block max-w-full align-bottom'}>
-                {isExpanded ? o.note : shortText(o.note, 2)}
+                {isExpanded ? media.text : shortText(media.text, 2)}
               </span>
               {wordsCount > 2 && (
                 <button onClick={() => setExpandedId(isExpanded ? null : o.id)} className="text-jibaw text-xs font-bold mr-1 shrink-0">
@@ -142,16 +151,35 @@ export default function Admin() {
                 </button>
               )}
             </p>
-            <p className="text-xs mt-1 font-bold">
+
+            {/* HNA JEDID - Vocal */}
+            {media.vocal && (
+              <div className="mt-3 bg-orange-50 border border-orange-200 rounded-xl p-3">
+                <b className="text-sm">🎙️ Vocal ديال الكليان</b>
+                <audio controls src={media.vocal} className="w-full mt-2" />
+              </div>
+            )}
+
+            {/* HNA JEDID - Photo */}
+            {media.photo && (
+              <a href={media.photo} target="_blank" rel="noreferrer" className="block mt-3">
+                <img src={media.photo} alt="Photo client" className="w-full max-h-72 object-contain rounded-xl border bg-gray-50" />
+                <span className="text-jibaw text-sm font-bold">📷 كبر التصويرة ›</span>
+              </a>
+            )}
+
+            <p className="text-xs mt-2 font-bold">
               الحالة الحالية: <span className="text-jibaw">{STATUS_LABELS[o.status || 'new']}</span>
             </p>
+
             <div className="flex gap-2 mt-3 flex-wrap">
+              <a href={`tel:${o.phone}`} className="px-3 py-1 rounded-full font-bold text-sm bg-gray-800 text-white">📞 عيط</a>
+              <a href={`https://wa.me/212${String(o.phone || '').replace(/^0/, '')}`} target="_blank" rel="noreferrer" className="px-3 py-1 rounded-full font-bold text-sm bg-green-500 text-white">واتساب</a>
               <button onClick={() => updateStatus(o.id, 'preparing')} disabled={o.status === 'preparing'} className={`px-3 py-1 rounded-full font-bold text-sm ${o.status === 'preparing' ? 'bg-yellow-400 opacity-50' : 'bg-yellow-400'}`}>كيتوجد</button>
               <button onClick={() => updateStatus(o.id, 'delivering')} disabled={o.status === 'delivering'} className={`px-3 py-1 rounded-full font-bold text-sm ${o.status === 'delivering' ? 'bg-blue-500 text-white opacity-50' : 'bg-blue-500 text-white'}`}>ف الطريق</button>
               <button onClick={() => updateStatus(o.id, 'delivered')} disabled={o.status === 'delivered'} className={`px-3 py-1 rounded-full font-bold text-sm ${o.status === 'delivered' ? 'bg-green-500 text-white opacity-50' : 'bg-green-500 text-white'}`}>توصل ✅</button>
-              {/* HNA JEDID - Bouton Mse7 */}
-              <button 
-                onClick={() => deleteOrder(o.id)} 
+              <button
+                onClick={() => deleteOrder(o.id)}
                 disabled={deletingId === o.id}
                 className="px-3 py-1 rounded-full font-bold text-sm bg-red-100 text-red-600 border border-red-200"
               >
