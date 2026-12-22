@@ -177,9 +177,9 @@ export default function AyHaja() {
             </button>
           )}
           <button type="button" onClick={() => fileRef.current?.click()} className="bg-orange-50 border-2 border-orange-200 rounded-xl py-4 font-black">
-            📷 صوّر / تصويرة
+            📷 تصويرة / Galerie
           </button>
-          <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onPhoto} className="hidden" />
+          <input ref={fileRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
         </div>
 
         {audioPreview && (

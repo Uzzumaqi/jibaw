@@ -9,14 +9,12 @@ export default function Home() {
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
-
   const [photo, setPhoto] = useState(null)
   const [photoPreview, setPhotoPreview] = useState('')
   const [audioBlob, setAudioBlob] = useState(null)
   const [audioPreview, setAudioPreview] = useState('')
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
-
   const recorderRef = useRef(null)
   const chunksRef = useRef([])
   const timerRef = useRef(null)
@@ -79,6 +77,7 @@ export default function Home() {
     setPhoto(file)
     setPhotoPreview(URL.createObjectURL(file))
     setShowForm(true)
+    e.target.value = ''
   }
 
   async function uploadFile(file, ext) {
@@ -92,31 +91,20 @@ export default function Home() {
   async function submit(e) {
     e.preventDefault()
     setMsg('')
-
     if (!showForm) {
-      if (!anything.trim() && !audioBlob && !photo) {
-        setMsg('كتب شنو بغيتي، ولا صيفط vocal، ولا تصويرة')
-      }
+      if (!anything.trim() && !audioBlob && !photo) setMsg('كتب شنو بغيتي، ولا صيفط vocal، ولا تصويرة')
       setShowForm(true)
       return
     }
-
     if (!anything.trim() && !audioBlob && !photo) {
       setMsg('كتب شنو بغيتي، ولا صيفط vocal، ولا تصويرة')
       return
     }
-
     let cleanPhone = form.phone.replace(/[\s\-\.]/g, '')
     if (cleanPhone.startsWith('+212')) cleanPhone = '0' + cleanPhone.slice(4)
     if (cleanPhone.startsWith('212')) cleanPhone = '0' + cleanPhone.slice(3)
-    if (!/^0[567]\d{8}$/.test(cleanPhone)) {
-      setMsg('رقم الهاتف غير صحيح - مثال: 0612345678')
-      return
-    }
-    if (!form.name.trim() || !form.address.trim()) {
-      setMsg('عمر الاسم و العنوان')
-      return
-    }
+    if (!/^0[567]\d{8}$/.test(cleanPhone)) { setMsg('رقم الهاتف غير صحيح - مثال: 0612345678'); return }
+    if (!form.name.trim() || !form.address.trim()) { setMsg('عمر الاسم و العنوان'); return }
 
     setLoading(true)
     try {
@@ -129,7 +117,6 @@ export default function Home() {
         const ext = (photo.name.split('.').pop() || 'jpg').toLowerCase()
         extra += ` | 📷 Photo: ${await uploadFile(photo, ext)}`
       }
-
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -155,81 +142,81 @@ export default function Home() {
   }
 
   return (
-    <div>
-      <section className="bg-[#FFD9A8] rounded-2xl overflow-hidden grid md:grid-cols-2 gap-6 p-6 md:p-10 items-center">
-        <div>
-          <h1 className="text-4xl md:text-6xl font-black leading-tight">
+    <div className="w-full max-w-full overflow-x-hidden">
+      <section className="bg-[#FFD9A8] rounded-2xl overflow-hidden grid md:grid-cols-2 gap-6 p-5 md:p-10 items-center w-full max-w-full box-border">
+        <div className="min-w-0 w-full max-w-full text-center md:text-right">
+          <h1 className="text-3xl md:text-6xl font-black leading-tight break-words">
             <span className="text-jibaw">اللي بغيتي،</span> <span className="text-gray-800">نجيبوه ليك</span>
           </h1>
           <p className="text-gray-700 mt-3 font-bold">سلام 👋 شنو نجيبو ليك اليوم؟</p>
-          <p className="text-gray-600 text-sm mt-1">كتب، صيفط vocal، ولا صوّر الحاجة... وحنا نجيبوها ليك لباب دارك.</p>
+          <p className="text-gray-600 text-sm mt-1 break-words">كتب، صيفط vocal، ولا صوّر الحاجة... وحنا نجيبوها ليك لباب دارك.</p>
 
           {done ? (
-            <div className="mt-5 bg-white rounded-2xl p-5 text-center shadow-sm">
+            <div className="mt-5 bg-white rounded-2xl p-5 text-center shadow-sm w-full max-w-full box-border">
               <div className="text-4xl">✅</div>
               <div className="font-black text-lg mt-1">وصلنا طلبك!</div>
-              <p className="text-gray-500 text-sm">غادي نعيطو ليك ف {form.phone} باش نأكدو التمن و التوصيل.</p>
+              <p className="text-gray-500 text-sm break-words">غادي نعيطو ليك ف {form.phone} باش نأكدو التمن و التوصيل.</p>
               <button onClick={() => { setDone(false); setAnything(''); setAudioBlob(null); setAudioPreview(''); setPhoto(null); setPhotoPreview(''); setShowForm(false) }} className="mt-3 bg-jibaw text-white px-5 py-2 rounded-full font-bold text-sm">طلب آخر</button>
             </div>
           ) : (
-            <form onSubmit={submit} className="mt-5">
-              <div className="flex items-center gap-2 bg-white rounded-full p-2 shadow-sm border border-orange-200">
-                <button type="submit" disabled={loading || recording} title="صيفط" className="shrink-0 w-11 h-11 rounded-full bg-[#F97316] text-white font-black text-lg flex items-center justify-center">
+            <form onSubmit={submit} className="mt-5 w-full max-w-full">
+              <div className="flex items-center gap-1.5 bg-white rounded-full p-1.5 shadow-sm border border-orange-200 w-full max-w-full box-border overflow-hidden">
+                <button type="submit" disabled={loading || recording} title="صيفط" className="shrink-0 w-10 h-10 rounded-full bg-[#F97316] text-white font-black text-lg flex items-center justify-center">
                   {loading ? '⏳' : '‹'}
                 </button>
                 <input
                   value={anything}
                   onChange={e => setAnything(e.target.value)}
                   onFocus={() => setShowForm(true)}
-                  placeholder="كتب شنو بغيتي ولا صيفط vocal..."
-                  className="flex-1 min-w-0 bg-transparent outline-none font-bold text-sm md:text-base placeholder:text-gray-400 px-1"
+                  placeholder="كتب شنو بغيتي..."
+                  className="flex-1 min-w-0 w-0 bg-transparent outline-none font-bold text-sm placeholder:text-gray-400 px-1 text-right"
                 />
-                <button type="button" title="كاميرا" onClick={() => fileRef.current?.click()} className="shrink-0 w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-lg">📷</button>
+                <button type="button" title="تصويرة من galerie ولا camera" onClick={() => fileRef.current?.click()} className="shrink-0 w-9 h-9 rounded-full bg-orange-50 flex items-center justify-center text-base">📷</button>
                 {!recording ? (
-                  <button type="button" title="Vocal" onClick={startRecording} className="shrink-0 w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-lg">🎙️</button>
+                  <button type="button" title="Vocal" onClick={startRecording} className="shrink-0 w-9 h-9 rounded-full bg-orange-50 flex items-center justify-center text-base">🎙️</button>
                 ) : (
-                  <button type="button" title="حبس" onClick={stopRecording} className="shrink-0 h-10 px-3 rounded-full bg-red-500 text-white flex items-center justify-center text-sm font-black animate-pulse">⏹️ {seconds}s</button>
+                  <button type="button" title="حبس" onClick={stopRecording} className="shrink-0 h-9 px-2 rounded-full bg-red-500 text-white flex items-center justify-center text-xs font-black animate-pulse">⏹️ {seconds}s</button>
                 )}
-                <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onPhoto} className="hidden" />
+                <input ref={fileRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
               </div>
 
               {audioPreview && (
-                <div className="mt-3 bg-white border border-orange-200 rounded-2xl p-3">
+                <div className="mt-3 bg-white border border-orange-200 rounded-2xl p-3 w-full max-w-full box-border text-right">
                   <div className="flex justify-between items-center mb-2">
                     <b className="text-sm">🎙️ الvocal ديالك</b>
                     <button type="button" onClick={() => { setAudioBlob(null); setAudioPreview('') }} className="text-red-500 font-black text-sm">مسح ✕</button>
                   </div>
-                  <audio controls src={audioPreview} className="w-full" />
+                  <audio controls src={audioPreview} className="w-full max-w-full" />
                 </div>
               )}
 
               {photoPreview && (
-                <div className="mt-3 bg-white border border-orange-200 rounded-2xl p-3">
+                <div className="mt-3 bg-white border border-orange-200 rounded-2xl p-3 w-full max-w-full box-border text-right">
                   <div className="flex justify-between items-center mb-2">
                     <b className="text-sm">📷 التصويرة ديالك</b>
                     <button type="button" onClick={() => { setPhoto(null); setPhotoPreview('') }} className="text-red-500 font-black text-sm">مسح ✕</button>
                   </div>
-                  <img src={photoPreview} alt="Photo" className="w-full max-h-56 object-contain rounded-xl" />
+                  <img src={photoPreview} alt="Photo" className="w-full max-w-full max-h-56 object-contain rounded-xl" />
                 </div>
               )}
 
               {showForm && (
-                <div className="mt-3 bg-white rounded-2xl p-4 shadow-sm border border-orange-200 space-y-3">
+                <div className="mt-3 bg-white rounded-2xl p-4 shadow-sm border border-orange-200 space-y-3 w-full max-w-full box-border text-right">
                   <div className="font-black">معلومات التوصيل</div>
-                  <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="الاسم الكامل *" className="w-full p-3 border rounded-xl" />
-                  <input type="tel" inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className="w-full p-3 border rounded-xl" />
-                  <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="الحي / العنوان - بني ملال *" className="w-full p-3 border rounded-xl" />
+                  <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="الاسم الكامل *" className="w-full max-w-full box-border p-3 border rounded-xl" />
+                  <input type="tel" inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className="w-full max-w-full box-border p-3 border rounded-xl" />
+                  <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="الحي / العنوان - بني ملال *" className="w-full max-w-full box-border p-3 border rounded-xl" />
                   <button disabled={loading || recording} className="w-full bg-[#F97316] text-white py-3.5 rounded-xl font-black">
                     {loading ? 'كانصيفطو... ⏳' : 'صيفط الطلب ›'}
                   </button>
                 </div>
               )}
 
-              {msg && <p className="text-red-600 font-bold text-sm mt-3">{msg}</p>}
+              {msg && <p className="text-red-600 font-bold text-sm mt-3 break-words">{msg}</p>}
             </form>
           )}
 
-          <div className="flex flex-wrap gap-2 mt-4">
+          <div className="flex flex-wrap gap-2 mt-4 justify-center md:justify-start">
             {chips.map(chip => (
               <button key={chip.label} type="button" onClick={() => { setAnything(chip.text); setShowForm(true); setDone(false) }} className="bg-white/80 hover:bg-white border border-orange-200 rounded-full px-4 py-2 text-sm font-black text-gray-700">
                 {chip.label}
@@ -237,39 +224,39 @@ export default function Home() {
             ))}
           </div>
 
-          <p className="mt-4 text-sm text-gray-700">🕒 التوصيل في 30 دقيقة • تتبع طلبك لحظة بلحظة • دفع عند التوصيل</p>
+          <p className="mt-4 text-sm text-gray-700 text-center md:text-right break-words">🕒 التوصيل في 30 دقيقة • تتبع طلبك لحظة بلحظة • دفع عند التوصيل</p>
         </div>
 
-        <div className="rounded-2xl overflow-hidden h-[280px] md:h-[360px] bg-orange-200">
+        <div className="rounded-2xl overflow-hidden h-[280px] md:h-[360px] bg-orange-200 min-w-0 w-full max-w-full">
           <img src="/hero.jpg" alt="Livreur Jibaw" className="w-full h-full object-cover" />
         </div>
       </section>
 
-      <section className="mt-4 rounded-2xl overflow-hidden bg-gradient-to-l from-red-500 via-orange-500 to-yellow-400 p-[1px]">
+      <section className="mt-4 rounded-2xl overflow-hidden bg-gradient-to-l from-red-500 via-orange-500 to-yellow-400 p-[1px] w-full max-w-full box-border">
         <div className="bg-[#1A1A1A] rounded-2xl p-5 md:p-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="text-center md:text-right">
-            <div className="text-white text-xl md:text-2xl font-black">🎆 رأس السنة قرب - وجدتي الهدية؟</div>
-            <p className="text-gray-300 text-sm mt-1">باقة ورد + كيك رأس السنة - توصيل 25 دقيقة ف بني ملال - و نكتبو ليك الرسالة فابور</p>
+          <div className="text-center md:text-right min-w-0">
+            <div className="text-white text-xl md:text-2xl font-black break-words">🎆 رأس السنة قرب - وجدتي الهدية؟</div>
+            <p className="text-gray-300 text-sm mt-1 break-words">باقة ورد + كيك رأس السنة - توصيل 25 دقيقة ف بني ملال - و نكتبو ليك الرسالة فابور</p>
           </div>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex gap-2 shrink-0 flex-wrap justify-center">
             <a href="/wroud" className="bg-red-500 text-white px-5 py-3 rounded-full font-black text-sm">🌹 شوف الورود</a>
             <a href="/cakes" className="bg-white text-black px-5 py-3 rounded-full font-black text-sm">🎂 شوف الكيك</a>
           </div>
         </div>
       </section>
 
-      <section className="bg-white rounded-2xl mt-4 p-6 md:p-8">
+      <section className="bg-white rounded-2xl mt-4 p-6 md:p-8 w-full max-w-full box-border">
         <h2 className="text-2xl md:text-3xl font-black text-center mb-1">شنو بغيتي اليوم؟</h2>
         <p className="text-center text-gray-500 mb-6">ختار شنو بغيتي و حنا نجيبوه ليك</p>
         <div className="grid grid-cols-3 md:grid-cols-4 gap-3">
           {cats.map((c) => (
-            <a key={c.name} href={c.link} className="border border-orange-200 rounded-xl p-4 text-center hover:shadow-md bg-white">
-              <div className="w-12 h-12 mx-auto bg-[#FFE4C7] rounded-full flex items-center justify-center text-2xl"><img src={c.icon} alt="Jibaw" className="h-16 md:h-16 w-auto object-contain" /></div>
-              <div className="font-bold mt-2 text-sm md:text-base">{c.name}</div>
+            <a key={c.name} href={c.link} className="border border-orange-200 rounded-xl p-4 text-center hover:shadow-md bg-white min-w-0">
+              <div className="w-12 h-12 mx-auto bg-[#FFE4C7] rounded-full flex items-center justify-center text-2xl overflow-hidden"><img src={c.icon} alt="Jibaw" className="h-16 md:h-16 w-auto object-contain" /></div>
+              <div className="font-bold mt-2 text-sm md:text-base break-words">{c.name}</div>
             </a>
           ))}
         </div>
-        <a href="/ay-haja" className="block mt-4 text-center bg-orange-50 border border-orange-200 py-3 rounded-xl font-bold text-jibaw">
+        <a href="/ay-haja" className="block mt-4 text-center bg-orange-50 border border-orange-200 py-3 rounded-xl font-bold text-jibaw break-words">
           مالقيتيش شنو بغيتي؟ كتبها لينا ف "أي حاجة" و نجيبوها ليك →
         </a>
       </section>
