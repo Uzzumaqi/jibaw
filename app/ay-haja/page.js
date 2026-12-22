@@ -15,14 +15,12 @@ export default function AyHaja() {
   const [done, setDone] = useState(false)
   const [loading, setLoading] = useState(false)
   const [expanded, setExpanded] = useState(false)
-
   const [photo, setPhoto] = useState(null)
   const [photoPreview, setPhotoPreview] = useState('')
   const [audioBlob, setAudioBlob] = useState(null)
   const [audioPreview, setAudioPreview] = useState('')
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
-
   const recorderRef = useRef(null)
   const chunksRef = useRef([])
   const timerRef = useRef(null)
@@ -60,9 +58,10 @@ export default function AyHaja() {
   function onPhoto(e) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 5 * 1024 * 1024) { setMsg('التصويرة كبيرة بزاف - max 5MB'); return }
+    if (file.size > 5 * 1024 * 1024) { setMsg('الصورة كبيرة بزاف - max 5MB'); return }
     setPhoto(file)
     setPhotoPreview(URL.createObjectURL(file))
+    e.target.value = ''
   }
 
   async function uploadFile(file, ext) {
@@ -76,12 +75,10 @@ export default function AyHaja() {
   const submit = async (e) => {
     e.preventDefault()
     setMsg('')
-
     if (!form.item.trim() && !audioBlob && !photo) {
-      setMsg('كتب شنو بغيتي، ولا صيفط vocal، ولا تصويرة')
+      setMsg('كتب شنو بغيتي، ولا صيفط vocal، ولا صورة')
       return
     }
-
     let cleanPhone = form.phone.replace(/[\s\-\.]/g, '')
     if (cleanPhone.startsWith('+212')) cleanPhone = '0' + cleanPhone.slice(4)
     if (cleanPhone.startsWith('212')) cleanPhone = '0' + cleanPhone.slice(3)
@@ -89,7 +86,6 @@ export default function AyHaja() {
       setMsg('رقم الهاتف غير صحيح - مثال: 0612345678')
       return
     }
-
     setLoading(true)
     try {
       let extra = ''
@@ -103,7 +99,6 @@ export default function AyHaja() {
         const url = await uploadFile(photo, ext)
         extra += ` | 📷 Photo: ${url}`
       }
-
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -111,12 +106,11 @@ export default function AyHaja() {
           name: form.name,
           phone: cleanPhone,
           address: form.address,
-          note: `📦 أي حاجة: ${form.item || '(vocal / تصويرة)'} | ملاحظة: ${form.note}${extra}`,
+          note: `📦 أي حاجة: ${form.item || '(vocal / صورة)'} | ملاحظة: ${form.note}${extra}`,
           total: 0,
           website: ''
         })
       })
-
       const text = await res.text()
       let data = {}
       try { data = text ? JSON.parse(text) : {} } catch { data = {} }
@@ -134,7 +128,7 @@ export default function AyHaja() {
       <div className="text-6xl">✅</div>
       <h2 className="text-2xl font-black mt-2">وصلنا طلبك!</h2>
       <p className="text-gray-500 mt-2 break-words">
-        بغيتي: <b>{expanded ? (form.item || 'vocal / تصويرة') : shortText(form.item || 'vocal / تصويرة', 2)}</b>
+        بغيتي: <b>{expanded ? (form.item || 'vocal / صورة') : shortText(form.item || 'vocal / صورة', 2)}</b>
         {form.item.trim().split(/\s+/).length > 2 && (
           <button onClick={() => setExpanded(!expanded)} className="text-jibaw text-xs font-bold mr-2">
             {expanded ? ' ▲ أقل' : ' ▼ المزيد'}
@@ -149,7 +143,7 @@ export default function AyHaja() {
   return (
     <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 md:p-8 shadow overflow-hidden">
       <h2 className="text-2xl md:text-3xl font-black text-center"><img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/donot-know.png" alt="Jibaw" className="h-16 w-auto object-contain m-auto" /> أي حاجة</h2>
-      <p className="text-center text-gray-500 mt-1">كتب، صيفط vocal، ولا صوّر الحاجة... و حنا نجيبوها ليك</p>
+      <p className="text-center text-gray-500 mt-1">كتب، صيفط vocal، ولا صيفط صورة... و حنا نجيبوها ليك</p>
 
       <form onSubmit={submit} className="space-y-4 mt-6">
         <div>
@@ -159,13 +153,12 @@ export default function AyHaja() {
             maxLength={300}
             value={form.item}
             onChange={e => setForm({ ...form, item: e.target.value })}
-            placeholder="مثال: بغيت دواء Paracetamol من صيدلية النور... ولا خليها خاوية و صيفط vocal / تصويرة"
+            placeholder="مثال: بغيت دواء Paracetamol من صيدلية النور... ولا خليها خاوية و صيفط vocal / صورة"
             className="w-full mt-1 p-4 border-2 border-orange-200 rounded-xl outline-none bg-orange-50"
           />
           <p className="text-xs text-gray-400 text-left">{form.item.length}/300</p>
         </div>
 
-        {/* Vocal + Photo */}
         <div className="grid grid-cols-2 gap-3">
           {!recording ? (
             <button type="button" onClick={startRecording} className="bg-red-50 border-2 border-red-200 rounded-xl py-4 font-black">
@@ -173,16 +166,20 @@ export default function AyHaja() {
             </button>
           ) : (
             <button type="button" onClick={stopRecording} className="bg-red-500 text-white rounded-xl py-4 font-black animate-pulse">
-              ⏹️ حبس ({seconds}s)
+              وقف التسجيل ({seconds} ثانية)
             </button>
           )}
           <button type="button" onClick={() => fileRef.current?.click()} className="bg-orange-50 border-2 border-orange-200 rounded-xl py-4 font-black">
-            📷 تصويرة / Galerie
+            📷 صورة / Galerie
           </button>
           <input ref={fileRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
         </div>
 
-        {audioPreview && (
+        {recording && (
+          <p className="text-center text-red-600 font-bold text-sm">كيتسجل دابا... هضر، و ملي تسالي برك على وقف التسجيل</p>
+        )}
+
+        {audioPreview && !recording && (
           <div className="bg-gray-50 border rounded-xl p-3">
             <div className="flex justify-between items-center mb-2">
               <b className="text-sm">🎙️ الvocal ديالك</b>
@@ -195,10 +192,10 @@ export default function AyHaja() {
         {photoPreview && (
           <div className="bg-gray-50 border rounded-xl p-3">
             <div className="flex justify-between items-center mb-2">
-              <b className="text-sm">📷 التصويرة ديالك</b>
+              <b className="text-sm">📷 الصورة ديالك</b>
               <button type="button" onClick={() => { setPhoto(null); setPhotoPreview('') }} className="text-red-500 font-black text-sm">مسح ✕</button>
             </div>
-            <img src={photoPreview} alt="Photo" className="w-full max-h-64 object-contain rounded-xl" />
+            <img src={photoPreview} alt="صورة" className="w-full max-h-64 object-contain rounded-xl" />
           </div>
         )}
 
