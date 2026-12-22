@@ -138,8 +138,12 @@ function SearchContent() {
               <p style={{ margin: 0, color: '#666', fontSize: 13, flex: 1 }}>{item.description}</p>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
                 <b style={{ fontSize: 17 }}>{item.price} درهم</b>
-                <button onClick={() => addToCart(item)} style={{ background: '#16a34a', color: 'white', border: 'none', padding: '8px 16px', borderRadius: 8, cursor: 'pointer', fontWeight: 'bold' }}>
-                  إضافة
+                <button onClick={() => addToCart(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, width: 32, height: 32, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <img
+                    src="/plus.png"
+                    alt="أضف"
+                    style={{ width: 32, height: 32, display: 'block', objectFit: 'contain' }}
+                  />
                 </button>
               </div>
             </div>

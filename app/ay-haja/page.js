@@ -2,6 +2,9 @@
 import { useState, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 
+const VOCAL_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/music.png'
+const GALLERY_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/image-.png'
+
 function shortText(t, n = 2) {
   if (!t) return ''
   const words = t.trim().split(/\s+/)
@@ -130,13 +133,13 @@ export default function AyHaja() {
       <p className="text-gray-500 mt-2 break-words">
         بغيتي: <b>{expanded ? (form.item || 'vocal / صورة') : shortText(form.item || 'vocal / صورة', 2)}</b>
         {form.item.trim().split(/\s+/).length > 2 && (
-          <button onClick={() => setExpanded(!expanded)} className="text-jibaw text-xs font-bold mr-2">
+          <button onClick={() => setExpanded(!expanded)} className="text-jibaw text-xs font-bold mr-2 cursor-pointer">
             {expanded ? ' ▲ أقل' : ' ▼ المزيد'}
           </button>
         )}
         <br />غادي نعيطو ليك ف {form.phone} باش نأكدو التمن و التوصيل.
       </p>
-      <a href="/" className="block mt-4 bg-jibaw text-white py-3 rounded-xl font-bold">رجع للرئيسية</a>
+      <a href="/" className="block mt-4 bg-jibaw text-white py-3 rounded-xl font-bold cursor-pointer">رجع للرئيسية</a>
     </div>
   )
 
@@ -148,42 +151,35 @@ export default function AyHaja() {
       <form onSubmit={submit} className="space-y-4 mt-6">
         <div>
           <label className="font-bold">شنو بغيتي نجيبو ليك؟</label>
-          <textarea
-            rows={4}
-            maxLength={300}
-            value={form.item}
-            onChange={e => setForm({ ...form, item: e.target.value })}
-            placeholder="مثال: بغيت دواء Paracetamol من صيدلية النور... ولا خليها خاوية و صيفط vocal / صورة"
-            className="w-full mt-1 p-4 border-2 border-orange-200 rounded-xl outline-none bg-orange-50"
-          />
+          <textarea rows={4} maxLength={300} value={form.item} onChange={e => setForm({ ...form, item: e.target.value })} placeholder="مثال: بغيت دواء Paracetamol من صيدلية النور... ولا خليها خاوية و صيفط vocal / صورة" className="w-full mt-1 p-4 border-2 border-orange-200 rounded-xl outline-none bg-orange-50" />
           <p className="text-xs text-gray-400 text-left">{form.item.length}/300</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           {!recording ? (
-            <button type="button" onClick={startRecording} className="bg-red-50 border-2 border-red-200 rounded-xl py-4 font-black">
-              🎙️ سجل vocal
+            <button type="button" onClick={startRecording} className="bg-red-50 border-2 border-red-200 rounded-xl py-4 font-black flex items-center justify-center gap-2 cursor-pointer">
+              <img src={VOCAL_ICON} alt="Vocal" className="w-7 h-7 object-contain" />
+              سجل vocal
             </button>
           ) : (
-            <button type="button" onClick={stopRecording} className="bg-red-500 text-white rounded-xl py-4 font-black animate-pulse">
+            <button type="button" onClick={stopRecording} className="bg-red-500 text-white rounded-xl py-4 font-black animate-pulse cursor-pointer">
               وقف التسجيل ({seconds} ثانية)
             </button>
           )}
-          <button type="button" onClick={() => fileRef.current?.click()} className="bg-orange-50 border-2 border-orange-200 rounded-xl py-4 font-black">
-            📷 صورة / Galerie
+          <button type="button" onClick={() => fileRef.current?.click()} className="bg-orange-50 border-2 border-orange-200 rounded-xl py-4 font-black flex items-center justify-center gap-2 cursor-pointer">
+            <img src={GALLERY_ICON} alt="صورة" className="w-7 h-7 object-contain" />
+            صورة / Galerie
           </button>
           <input ref={fileRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
         </div>
 
-        {recording && (
-          <p className="text-center text-red-600 font-bold text-sm">كيتسجل دابا... هضر، و ملي تسالي برك على وقف التسجيل</p>
-        )}
+        {recording && <p className="text-center text-red-600 font-bold text-sm">كيتسجل دابا... هضر، و ملي تسالي برك على وقف التسجيل</p>}
 
         {audioPreview && !recording && (
           <div className="bg-gray-50 border rounded-xl p-3">
             <div className="flex justify-between items-center mb-2">
-              <b className="text-sm">🎙️ الvocal ديالك</b>
-              <button type="button" onClick={() => { setAudioBlob(null); setAudioPreview('') }} className="text-red-500 font-black text-sm">مسح ✕</button>
+              <b className="text-sm flex items-center gap-2"><img src={VOCAL_ICON} alt="Vocal" className="w-5 h-5 object-contain" /> الvocal ديالك</b>
+              <button type="button" onClick={() => { setAudioBlob(null); setAudioPreview('') }} className="text-red-500 font-black text-sm cursor-pointer">مسح ✕</button>
             </div>
             <audio controls src={audioPreview} className="w-full" />
           </div>
@@ -192,8 +188,8 @@ export default function AyHaja() {
         {photoPreview && (
           <div className="bg-gray-50 border rounded-xl p-3">
             <div className="flex justify-between items-center mb-2">
-              <b className="text-sm">📷 الصورة ديالك</b>
-              <button type="button" onClick={() => { setPhoto(null); setPhotoPreview('') }} className="text-red-500 font-black text-sm">مسح ✕</button>
+              <b className="text-sm flex items-center gap-2"><img src={GALLERY_ICON} alt="صورة" className="w-5 h-5 object-contain" /> الصورة ديالك</b>
+              <button type="button" onClick={() => { setPhoto(null); setPhotoPreview('') }} className="text-red-500 font-black text-sm cursor-pointer">مسح ✕</button>
             </div>
             <img src={photoPreview} alt="صورة" className="w-full max-h-64 object-contain rounded-xl" />
           </div>
@@ -214,7 +210,7 @@ export default function AyHaja() {
         </div>
 
         {msg && <p className="text-red-500 font-bold break-words">{msg}</p>}
-        <button disabled={loading || recording} className="w-full bg-jibaw text-white py-4 rounded-xl font-black text-lg">
+        <button disabled={loading || recording} className="w-full bg-jibaw text-white py-4 rounded-xl font-black text-lg cursor-pointer">
           {loading ? 'كانصيفطو... ⏳' : 'اطلب دابا - صيفط الطلب ›'}
         </button>
       </form>
