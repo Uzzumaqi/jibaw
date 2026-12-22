@@ -175,12 +175,31 @@ export default function Home() {
                 {!recording ? (
                   <button type="button" title="Vocal" onClick={startRecording} className="shrink-0 w-9 h-9 rounded-full bg-orange-50 flex items-center justify-center text-base">🎙️</button>
                 ) : (
-                  <button type="button" title="حبس" onClick={stopRecording} className="shrink-0 h-9 px-2 rounded-full bg-red-500 text-white flex items-center justify-center text-xs font-black animate-pulse">⏹️ {seconds}s</button>
+                  <span className="shrink-0 w-9 h-9 rounded-full bg-red-100 flex items-center justify-center">
+                    <span className="w-3 h-3 rounded-full bg-red-500 animate-ping" />
+                  </span>
                 )}
                 <input ref={fileRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
               </div>
 
-              {audioPreview && (
+              {recording && (
+                <div className="mt-3 bg-red-500 text-white rounded-2xl p-4 shadow-sm w-full max-w-full box-border">
+                  <div className="flex items-center justify-center gap-2 font-black">
+                    <span className="w-3 h-3 rounded-full bg-white animate-ping shrink-0" />
+                    <span>كيتسجل دابا... {seconds} ثانية</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={stopRecording}
+                    className="mt-3 w-full bg-white text-red-600 py-3.5 rounded-xl font-black text-lg"
+                  >
+                    وقف التسجيل
+                  </button>
+                  <p className="text-center text-sm mt-2 text-red-100">هضر، و ملي تسالي برك على وقف التسجيل</p>
+                </div>
+              )}
+
+              {audioPreview && !recording && (
                 <div className="mt-3 bg-white border border-orange-200 rounded-2xl p-3 w-full max-w-full box-border text-right">
                   <div className="flex justify-between items-center mb-2">
                     <b className="text-sm">🎙️ الvocal ديالك</b>
@@ -200,7 +219,7 @@ export default function Home() {
                 </div>
               )}
 
-              {showForm && (
+              {showForm && !recording && (
                 <div className="mt-3 bg-white rounded-2xl p-4 shadow-sm border border-orange-200 space-y-3 w-full max-w-full box-border text-right">
                   <div className="font-black">معلومات التوصيل</div>
                   <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="الاسم الكامل *" className="w-full max-w-full box-border p-3 border rounded-xl" />
