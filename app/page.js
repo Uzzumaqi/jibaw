@@ -1,9 +1,30 @@
 'use client'
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 
 const VOCAL_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/music.png'
 const GALLERY_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/image-.png'
+
+const DEMO_JUTIA = [
+  { id: 'demo1', title: 'iPhone 12', price: 2500, img: 'https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=600&q=80' },
+  { id: 'demo2', title: 'Sneakers', price: 350, img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80' },
+  { id: 'demo3', title: 'كرسي خشبي', price: 200, img: 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?auto=format&fit=crop&w=600&q=80' },
+  { id: 'demo4', title: 'Samsung TV', price: 1800, img: 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=600&q=80' },
+]
+
+const SLIDES = [
+  { img: '/hero.jpg', label: '🛵 التوصيل لباب دارك' },
+  { img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80', label: '🍔 ماكلة سخونة' },
+  { img: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=900&q=80', label: '💊 دواء من الصيدلية' },
+  { img: 'https://images.unsplash.com/photo-1561181286-d3fee7d55364?auto=format&fit=crop&w=900&q=80', label: '💐 ورد وهدايا' },
+]
+
+const TOASTS = [
+  '🛵 يوسف من حي التقدم طلب طاكوس • قبل 5 دقائق',
+  '💐 سارة طلبات باقة ورد • قبل 12 دقيقة',
+  '💊 خديجة طلبات دواء من الصيدلية • قبل 20 دقيقة',
+  '🧺 عمر طلب تقضية الدار • قبل 31 دقيقة',
+]
 
 export default function Home() {
   const [anything, setAnything] = useState('')
@@ -18,19 +39,94 @@ export default function Home() {
   const [audioPreview, setAudioPreview] = useState('')
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
+  const [jutiaItems, setJutiaItems] = useState(DEMO_JUTIA)
+  const [popular, setPopular] = useState([])
+  const [addedId, setAddedId] = useState(null)
+  const [slide, setSlide] = useState(0)
+  const [toast, setToast] = useState(0)
+  const [toastOn, setToastOn] = useState(true)
+  const [ph, setPh] = useState('')
+  const [glow, setGlow] = useState(null)
   const recorderRef = useRef(null)
   const chunksRef = useRef([])
   const timerRef = useRef(null)
   const fileRef = useRef(null)
 
+  useEffect(() => {
+    supabase.from('jutia_items').select('*').eq('status', 'approved').order('created_at', { ascending: false }).limit(10)
+      .then(({ data }) => { if (data && data.length) setJutiaItems(data) })
+    supabase.from('menu_items').select('*').eq('branch', 'makla').eq('is_available', true).limit(8)
+      .then(({ data }) => { if (data) setPopular(data) })
+  }, [])
+
+  useEffect(() => {
+    const t = setInterval(() => setSlide(s => (s + 1) % SLIDES.length), 7000)
+    return () => clearInterval(t)
+  }, [])
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setToastOn(false)
+      setTimeout(() => { setToast(x => (x + 1) % TOASTS.length); setToastOn(true) }, 600)
+    }, 8000)
+    return () => clearInterval(t)
+  }, [])
+
+  useEffect(() => {
+    const phrases = [
+      { text: 'بغيت طاكوس سخون...', glow: null },
+      { text: 'بغيت دواء من الصيدلية...', glow: null },
+      { text: 'ما بغيتيش تكتب؟ صيفط vocal', glow: 'vocal' },
+      { text: 'ولا صوّر الحاجة اللي بغيتي', glow: 'photo' },
+      { text: 'بغيت تقضية الدار كاملة...', glow: null },
+    ]
+    let p = 0, c = 0, deleting = false, timer
+    function tick() {
+      const cur = phrases[p]
+      setGlow(cur.glow)
+      if (!deleting) {
+        c++
+        setPh(cur.text.slice(0, c))
+        if (c === cur.text.length) { deleting = true; timer = setTimeout(tick, 2600); return }
+        timer = setTimeout(tick, 110)
+      } else {
+        c--
+        setPh(cur.text.slice(0, c))
+        if (c === 0) { deleting = false; p = (p + 1) % phrases.length; timer = setTimeout(tick, 500); return }
+        timer = setTimeout(tick, 45)
+      }
+    }
+    tick()
+    return () => clearTimeout(timer)
+  }, [])
+
+  const jutiaLoop = (() => {
+    let arr = [...jutiaItems]
+    while (arr.length < 8) arr = [...arr, ...jutiaItems]
+    return [...arr, ...arr]
+  })()
+
+  function addToCart(item) {
+    let cart = []
+    try { cart = JSON.parse(localStorage.getItem('jibaw_cart') || '[]') } catch {}
+    const found = cart.find(i => i.id === item.id)
+    const next = found
+      ? cart.map(i => i.id === item.id ? { ...i, qty: (i.qty || 1) + 1 } : i)
+      : [...cart, { ...item, qty: 1 }]
+    localStorage.setItem('jibaw_cart', JSON.stringify(next))
+    window.dispatchEvent(new Event('cart-updated'))
+    setAddedId(item.id)
+    setTimeout(() => setAddedId(null), 2000)
+  }
+
   const cats = [
-    { name: 'ماكلة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/fast-food.png', link: '/makla' },
-    { name: 'أدوية / صيدلية', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/medicine.png', link: '/saydaliya' },
-    { name: 'تقضية / بقالة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/store.png', link: '/ba9ala' },
-    { name: 'إلكترونيات', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/responsive.png', link: '/electroniques' },
-    { name: 'كتب', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/books-stack-of-three.png', link: '/kotob' },
-    { name: 'ورود', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/flower-bouquet.png', link: '/wroud' },
-    { name: 'أي حاجة', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/question-mark.png', link: '/ay-haja' },
+    { name: 'ماكلة', desc: 'طاجين، بيتزا، برغر...', bg: 'bg-[#FFF1E0]', border: 'border-orange-200', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/burger.png', link: '/makla' },
+    { name: 'أدوية / صيدلية', desc: 'دواء وفيتامينات', bg: 'bg-white', border: 'border-orange-100', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/medicine.png', link: '/saydaliya' },
+    { name: 'تقضية / بقالة', desc: 'تقضية الدار كاملة', bg: 'bg-[#FFF7ED]', border: 'border-orange-100', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/store.png', link: '/ba9ala' },
+    { name: 'إلكترونيات', desc: 'إكسسوارات وصوتيات', bg: 'bg-[#FFE8D2]', border: 'border-orange-200', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/electronic-devices.png', link: '/electroniques' },
+    { name: 'كتب', desc: 'كتب وأدوات مدرسية', bg: 'bg-white', border: 'border-orange-100', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/stack-of-books.png', link: '/kotob' },
+    { name: 'ورود', desc: 'باقات ورد وهدايا', bg: 'bg-[#FFF1E0]', border: 'border-orange-200', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/flower-bouquet.png', link: '/wroud' },
+    { name: 'أي حاجة', desc: 'كتبها ونجيبوها ليك', bg: 'bg-[#FFD9A8]', border: 'border-orange-300', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/donot-know.png', link: '/ay-haja' },
   ]
 
   const chips = [
@@ -144,6 +240,19 @@ export default function Home() {
 
   return (
     <div className="w-full max-w-full overflow-x-hidden">
+      <style jsx>{`
+        @keyframes jutia-marquee {
+          from { transform: translateX(0); }
+          to { transform: translateX(-50%); }
+        }
+        .jutia-track {
+          animation: jutia-marquee 44s linear infinite;
+        }
+        .jutia-track:hover, .jutia-track:active {
+          animation-play-state: paused;
+        }
+      `}</style>
+
       <section className="bg-[#FFD9A8] rounded-2xl overflow-hidden grid md:grid-cols-2 gap-6 p-5 md:p-10 items-center w-full max-w-full box-border">
         <div className="min-w-0 w-full max-w-full text-center md:text-right">
           <h1 className="text-3xl md:text-6xl font-black leading-tight break-words">
@@ -165,12 +274,12 @@ export default function Home() {
                 <button type="submit" disabled={loading || recording} title="صيفط" className="shrink-0 w-10 h-10 rounded-full bg-[#F97316] text-white font-black text-lg flex items-center justify-center cursor-pointer">
                   {loading ? '⏳' : '‹'}
                 </button>
-                <input value={anything} onChange={e => setAnything(e.target.value)} onFocus={() => setShowForm(true)} placeholder="كتب شنو بغيتي..." className="flex-1 min-w-0 w-0 bg-transparent outline-none font-bold text-sm placeholder:text-gray-400 px-1 text-right" />
-                <button type="button" title="صورة من galerie ولا camera" onClick={() => fileRef.current?.click()} className="shrink-0 w-9 h-9 rounded-full bg-orange-50 flex items-center justify-center cursor-pointer">
+                <input value={anything} onChange={e => setAnything(e.target.value)} onFocus={() => setShowForm(true)} placeholder={ph} className="flex-1 min-w-0 w-0 bg-transparent outline-none font-bold text-sm placeholder:text-gray-400 px-1 text-right" />
+                <button type="button" title="صورة من galerie ولا camera" onClick={() => fileRef.current?.click()} className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-all duration-500 ${glow === 'photo' ? 'bg-[#FFD9A8] ring-2 ring-[#FF6B00]' : 'bg-orange-50'}`}>
                   <img src={GALLERY_ICON} alt="صورة" className="w-6 h-6 object-contain" />
                 </button>
                 {!recording ? (
-                  <button type="button" title="Vocal" onClick={startRecording} className="shrink-0 w-9 h-9 rounded-full bg-orange-50 flex items-center justify-center cursor-pointer">
+                  <button type="button" title="Vocal" onClick={startRecording} className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-all duration-500 ${glow === 'vocal' ? 'bg-[#FFD9A8] ring-2 ring-[#FF6B00]' : 'bg-gray-100'}`}>
                     <img src={VOCAL_ICON} alt="Vocal" className="w-6 h-6 object-contain" />
                   </button>
                 ) : (
@@ -240,39 +349,217 @@ export default function Home() {
           <p className="mt-4 text-sm text-gray-700 text-center md:text-right break-words">🕒 التوصيل في 30 دقيقة • تتبع طلبك لحظة بلحظة • دفع عند التوصيل</p>
         </div>
 
-        <div className="rounded-2xl overflow-hidden h-[280px] md:h-[360px] bg-orange-200 min-w-0 w-full max-w-full">
-          <img src="/hero.jpg" alt="Livreur Jibaw" className="w-full h-full object-cover" />
+        <div className="relative rounded-2xl overflow-hidden h-[280px] md:h-[360px] bg-orange-200 min-w-0 w-full max-w-full">
+          {SLIDES.map((s, i) => (
+            <img key={s.img} src={s.img} alt={s.label}
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${i === slide ? 'opacity-100' : 'opacity-0'}`} />
+          ))}
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_50%,rgba(0,0,0,0.45)_100%)] pointer-events-none" />
+
+          <div className="absolute top-3 left-3 bg-white/95 rounded-full pl-3 pr-2 py-1.5 flex items-center gap-2 shadow-lg">
+            <span className="w-7 h-7 bg-[#FFF1E0] rounded-full flex items-center justify-center text-sm">⭐</span>
+            <span className="font-black text-xs" dir="ltr">4.9</span>
+          </div>
+
+          <div className={`absolute bottom-14 right-3 bg-white/95 rounded-full px-3.5 py-2 shadow-lg font-bold text-xs transition-all duration-500 ${toastOn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>
+            {TOASTS[toast]}
+          </div>
+
+          <div className="absolute bottom-3 right-3 left-3">
+            <div key={slide} className="text-white font-black text-lg md:text-xl drop-shadow">{SLIDES[slide].label}</div>
+            <div className="flex gap-1.5 mt-2">
+              {SLIDES.map((_, i) => (
+                <button key={i} type="button" onClick={() => setSlide(i)} className={`h-1.5 rounded-full cursor-pointer transition-all ${i === slide ? 'w-6 bg-[#FF6B00]' : 'w-1.5 bg-white/70'}`} />
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* <section className="mt-4 rounded-2xl overflow-hidden bg-gradient-to-l from-red-500 via-orange-500 to-yellow-400 p-[1px] w-full max-w-full box-border">
-        <div className="bg-[#1A1A1A] rounded-2xl p-5 md:p-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="text-center md:text-right min-w-0">
-            <div className="text-white text-xl md:text-2xl font-black break-words">🎆 رأس السنة قرب - وجدتي الهدية؟</div>
-            <p className="text-gray-300 text-sm mt-1 break-words">باقة ورد + كيك رأس السنة - توصيل 25 دقيقة ف بني ملال - و نكتبو ليك الرسالة فابور</p>
+      {/* ===== TRUST BAR ===== */}
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3 mt-4">
+        {[
+          ['🛵', 'توصيل سريع', 'في 30 دقيقة ف بني ملال'],
+          ['💵', 'الدفع عند الاستلام', 'خلص ملي توصلك حاجتك'],
+          ['📍', 'بني ملال كاملة', 'كنوصلو لجميع الأحياء'],
+          ['📞', 'كنعيطو ليك', 'للتأكيد قبل التوصيل'],
+        ].map(([icon, title, sub]) => (
+          <div key={title} className="bg-white border border-orange-100 rounded-[20px] p-3.5 flex items-center gap-3 shadow-sm text-right">
+            <span className="w-11 h-11 shrink-0 bg-[#FFF1E0] rounded-full flex items-center justify-center text-xl">{icon}</span>
+            <div className="min-w-0">
+              <div className="font-black text-[13px] md:text-sm leading-tight">{title}</div>
+              <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5">{sub}</div>
+            </div>
           </div>
-          <div className="flex gap-2 shrink-0 flex-wrap justify-center">
-            <a href="/wroud" className="bg-red-500 text-white px-5 py-3 rounded-full font-black text-sm cursor-pointer">🌹 شوف الورود</a>
-            <a href="/cakes" className="bg-white text-black px-5 py-3 rounded-full font-black text-sm cursor-pointer">🎂 شوف الكيك</a>
-          </div>
-        </div>
-      </section> */}
+        ))}
+      </section>
 
-      <section className="bg-white rounded-2xl mt-4 p-6 md:p-8 w-full max-w-full box-border">
-        <h2 className="text-2xl md:text-3xl font-black text-center mb-1">شنو بغيتي اليوم؟</h2>
-        <p className="text-center text-gray-500 mb-6">ختار شنو بغيتي و حنا نجيبوه ليك</p>
-        <div className="grid grid-cols-3 md:grid-cols-4 gap-3">
+      {/* ===== JOUTIA JIBAW ===== */}
+      <section className="relative mt-4 rounded-[24px] overflow-hidden text-right w-full box-border bg-[radial-gradient(circle_at_85%_20%,#1B3A6B_0%,#0A1F44_50%,#061633_100%)] p-4 md:px-6 md:py-5 shadow-lg">
+        <span className="absolute top-3 left-4 text-[#FFD166] text-xs pointer-events-none">✦</span>
+        <div className="absolute -top-20 right-1/3 w-56 h-56 rounded-full bg-orange-500/10 blur-2xl pointer-events-none" />
+
+        <div className="relative md:flex md:items-center md:gap-6">
+          <div className="flex items-center justify-between gap-3 md:shrink-0">
+            <div className="min-w-0">
+              <h2 className="font-black text-[22px] md:text-[28px] leading-tight text-white whitespace-nowrap">
+                جوطية <span className="text-[#FF7A00]">Jibaw</span>
+              </h2>
+              <p className="text-white/90 text-[12px] md:text-[13px] font-bold mt-1 whitespace-nowrap">
+                بيع وشري مع الناس بثمن مزيان
+              </p>
+              <div className="relative inline-block mt-3.5">
+                <span className="absolute -top-2.5 right-4 z-10 bg-[#E63946] text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow">
+                  جديد
+                </span>
+                <a href="/jutia" className="flex items-center justify-center gap-2 bg-[#FF7A00] text-white font-black text-sm w-[165px] py-2.5 rounded-full cursor-pointer shadow">
+                  دخل للجوطية <span>←</span>
+                </a>
+              </div>
+            </div>
+
+            <img
+              src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/woman.png"
+              alt="جوطية Jibaw"
+              className="w-[92px] h-[92px] md:hidden object-contain shrink-0"
+            />
+          </div>
+
+          <div dir="ltr" className="relative overflow-hidden mt-4 md:mt-0 md:flex-1 md:min-w-0 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            <div className="jutia-track flex gap-2.5 md:gap-3 w-max">
+              {jutiaLoop.map((p, i) => (
+                <a key={p.id + '-' + i} href={String(p.id).startsWith('demo') ? '/jutia' : `/jutia/${p.id}`} className="bg-white rounded-[18px] p-1.5 pb-2.5 text-center cursor-pointer w-[104px] md:w-[170px] shrink-0 block overflow-hidden">
+                  <img src={p.image_url || p.img} alt={p.title} loading="lazy" draggable={false} className="w-full h-24 md:h-[180px] object-cover rounded-[14px] select-none" />
+                  <div className="text-[#111827] text-[12px] font-bold mt-2 truncate">{p.title}</div>
+                  <div className="text-[#FF7A00] text-[13px] font-black whitespace-nowrap">{p.price} درهم</div>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <img
+            src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg"
+            alt="جوطية Jibaw"
+            className="hidden md:block w-[120px] h-[140px] object-contain shrink-0"
+          />
+        </div>
+      </section>
+      {/* ===== /JOUTIA JIBAW ===== */}
+
+      <section className="rounded-[24px] mt-4 p-4 md:p-8 w-full max-w-full box-border bg-[linear-gradient(180deg,#FFF7ED_0%,#FFFFFF_100%)] border border-orange-100 shadow-sm">
+        <h2 className="text-2xl md:text-3xl font-black text-center mb-1">شنو بغيتي اليوم؟ 🤔</h2>
+        <p className="text-center text-gray-500 font-bold mb-5">ختار شنو بغيتي و حنا نجيبوه ليك لباب دارك</p>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3">
           {cats.map((c) => (
-            <a key={c.name} href={c.link} className="border border-orange-200 rounded-xl p-4 text-center hover:shadow-md min-w-0 cursor-pointer">
-              <div className="w-12 h-12 mx-auto bg-[#FFF] rounded-full flex items-center justify-center text-2xl overflow-hidden"><img src={c.icon} alt="Jibaw" className="h-16 md:h-16 w-auto object-contain" /></div>
-              <div className="font-bold mt-2 text-sm md:text-base break-words">{c.name}</div>
+            <a key={c.name} href={c.link} className={`${c.bg} border ${c.border} rounded-[20px] p-3 md:p-3.5 flex items-center gap-3 text-right min-w-0 cursor-pointer shadow-sm transition hover:-translate-y-0.5 hover:shadow-md group`}>
+              <div className="w-12 h-12 md:w-14 md:h-14 shrink-0 bg-white rounded-2xl shadow-sm flex items-center justify-center overflow-hidden transition group-hover:scale-105">
+                <img src={c.icon} alt={c.name} className="w-9 h-9 md:w-11 md:h-11 object-contain" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="font-black text-[13px] md:text-base leading-tight truncate">{c.name}</div>
+                <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5 truncate">{c.desc}</div>
+              </div>
+              <span className="shrink-0 w-7 h-7 bg-[#FF6B00] text-white rounded-full flex items-center justify-center font-black text-sm shadow-sm">←</span>
             </a>
           ))}
+
+          <a href="/jutia" className="bg-[linear-gradient(160deg,#123A7A_0%,#061633_100%)] border border-[#123A7A] rounded-[20px] p-3 md:p-3.5 flex items-center gap-3 text-right min-w-0 cursor-pointer shadow-sm transition hover:-translate-y-0.5 hover:shadow-md group">
+            <div className="w-12 h-12 md:w-14 md:h-14 shrink-0 bg-white rounded-2xl shadow-sm flex items-center justify-center overflow-hidden transition group-hover:scale-105">
+              <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="جوطية" className="w-9 h-9 md:w-11 md:h-11 object-contain" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-black text-[13px] md:text-base leading-tight text-white truncate">جوطية <span className="text-[#FF7A00]">Jibaw</span></div>
+              <div className="text-white/70 text-[11px] md:text-xs font-bold mt-0.5 truncate">بيع وشري بثمن مزيان</div>
+            </div>
+            <span className="shrink-0 w-7 h-7 bg-[#FF7A00] text-white rounded-full flex items-center justify-center font-black text-sm shadow-sm">←</span>
+          </a>
         </div>
-        <a href="/ay-haja" className="block mt-4 text-center bg-orange-50 border border-orange-200 py-3 rounded-xl font-bold text-jibaw break-words cursor-pointer">
-          مالقيتيش شنو بغيتي؟ كتبها لينا ف "أي حاجة" و نجيبوها ليك →
+        <a href="/ay-haja" className="block mt-4 text-center bg-white border-2 border-dashed border-[#F97316] py-3.5 rounded-2xl font-black text-[#F97316] break-words cursor-pointer">
+          مالقيتيش شنو بغيتي؟ كتبها لينا ف "أي حاجة" و نجيبوها ليك ✍️
         </a>
       </section>
+
+      {/* ===== PRODUITS POPULAIRES ===== */}
+      {popular.length > 0 && (
+        <section className="rounded-[24px] mt-4 p-4 md:p-8 w-full max-w-full box-border bg-white border border-orange-100 shadow-sm">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="text-right">
+              <h2 className="text-2xl md:text-3xl font-black">الأكثر طلبا 🔥</h2>
+              <p className="text-gray-500 font-bold text-sm mt-0.5">من الماكلة ديال بني ملال</p>
+            </div>
+            <a href="/makla" className="shrink-0 bg-[#FFF1E0] text-[#FF6B00] font-black text-sm px-4 py-2 rounded-full cursor-pointer">شوف الكل ←</a>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+            {popular.map(item => (
+              <div key={item.id} className="bg-[#FFF8F0] rounded-[20px] overflow-hidden border border-orange-100">
+                <a href={`/makla/${item.id}`} className="block">
+                  {item.image_url
+                    ? <img src={item.image_url} alt={item.name} loading="lazy" className="w-full h-32 md:h-40 object-cover" />
+                    : <div className="w-full h-32 md:h-40 bg-[#FFE4C7] flex items-center justify-center text-5xl">🍲</div>}
+                </a>
+                <div className="p-3 text-right">
+                  <a href={`/makla/${item.id}`} className="font-black text-[15px] truncate block">{item.name}</a>
+                  <div className="text-gray-500 text-xs font-bold truncate mt-0.5">👤 {item.seller_name || 'Jibaw'} | 📍 {item.city || 'بني ملال'}</div>
+                  <div className="flex items-center justify-between mt-2">
+                    <div className="text-[#FF6B00] font-black text-lg">{item.price} <span className="text-sm">درهم</span></div>
+                    <button type="button" onClick={() => addToCart(item)} className={`shrink-0 w-9 h-9 rounded-full font-black text-lg flex items-center justify-center cursor-pointer shadow-sm ${addedId === item.id ? 'bg-green-500 text-white' : 'bg-[#FF6B00] text-white'}`}>
+                      {addedId === item.id ? '✓' : '+'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ===== KIFACH KHDAM ===== */}
+      <section className="rounded-[24px] mt-4 px-4 py-5 md:px-8 md:py-6 w-full max-w-full box-border bg-[linear-gradient(180deg,#0A2A5E_0%,#123A7A_100%)] shadow-sm text-center">
+        <h2 className="text-xl md:text-2xl font-black text-white">كيفاش خدام Jibaw؟</h2>
+        <p className="text-white/70 font-bold text-sm mt-0.5 mb-4">3 خطوات و حاجتك عندك</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-3xl mx-auto">
+          {[
+            ['1', '✍️', 'ختار ولا كتب', 'ختار من الموقع ولا كتب شنو بغيتي'],
+            ['2', '📞', 'كنعيطو ليك', 'كنأكدو الطلب و الثمن معاك'],
+            ['3', '🛵', 'التوصيل لباب دارك', 'و خلص ملي توصلك حاجتك'],
+          ].map(([num, icon, title, sub]) => (
+            <div key={num} className="relative bg-white/10 border border-white/15 rounded-[18px] p-3.5 flex items-center gap-3 text-right">
+              <span className="absolute -top-2 -right-2 w-6 h-6 bg-[#FF6B00] text-white text-xs font-black rounded-full flex items-center justify-center shadow">{num}</span>
+              <span className="w-12 h-12 shrink-0 bg-white rounded-full flex items-center justify-center text-2xl shadow-sm">{icon}</span>
+              <div className="min-w-0">
+                <div className="font-black text-white text-sm md:text-base leading-tight">{title}</div>
+                <div className="text-white/70 text-[11px] md:text-xs font-bold mt-0.5">{sub}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ===== FOOTER ===== */}
+      <footer className="rounded-[24px] mt-4 mb-2 p-5 md:p-8 w-full max-w-full box-border bg-[#FFF1E0] border border-orange-100 text-right">
+        <div className="grid md:grid-cols-3 gap-5">
+          <div>
+            <div className="font-black text-2xl">Jibaw <span className="text-[#FF6B00]">جيب او!</span></div>
+            <p className="text-gray-600 font-bold text-sm mt-1.5">اللي بغيتي، نجيبوه ليك لباب دارك ف بني ملال 🛵</p>
+          </div>
+          <div>
+            <div className="font-black mb-2">شنو عندنا</div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold text-gray-600">
+              {cats.map(c => <a key={c.name} href={c.link} className="hover:text-[#FF6B00] cursor-pointer">{c.name}</a>)}
+              <a href="/jutia" className="hover:text-[#FF6B00] cursor-pointer">جوطية Jibaw</a>
+            </div>
+          </div>
+          <div>
+            <div className="font-black mb-2">معلومات</div>
+            <p className="text-sm font-bold text-gray-600">📍 بني ملال، المغرب</p>
+            <p className="text-sm font-bold text-gray-600 mt-1">🛵 التوصيل 10 درهم - الدفع عند الاستلام</p>
+            <a href="/checkout" className="inline-block mt-2.5 bg-[#FF6B00] text-white text-sm font-black px-4 py-2 rounded-full cursor-pointer">طلباتي 📦</a>
+          </div>
+        </div>
+        <div className="border-t border-orange-200 mt-5 pt-3.5 text-center text-xs font-bold text-gray-500">
+          © {new Date().getFullYear()} Jibaw - جيب او! • صاوب بحب ف بني ملال ❤️
+        </div>
+      </footer>
     </div>
   )
 }

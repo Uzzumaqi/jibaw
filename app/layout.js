@@ -2,6 +2,7 @@ import './globals.css'
 import { Tajawal } from 'next/font/google'
 import CartBadge from './CartBadge'
 import HeaderSearch from './HeaderSearch'
+import LocationSelector from './LocationSelector'
 
 const tajawal = Tajawal({
   subsets: ['arabic'],
@@ -16,28 +17,26 @@ export default function RootLayout({ children }) {
     <html lang="ar" dir="rtl">
       <body className={`bg-[#FFF7ED] ${tajawal.className}`}>
         <div className="min-h-screen max-w-[1280px] mx-auto px-3 md:px-6 py-3">
-          <header className="bg-white rounded-2xl shadow-sm px-4 md:px-6 py-3 sticky top-3 z-50 overflow-visible">
-            <div className="flex items-center gap-3 overflow-visible">
-              <a href="/" className="shrink-0">
+          <header className="bg-white rounded-2xl shadow-sm px-4 md:px- py-3 sticky top-3 z-50 overflow-visible">
+            <div className="flex items-center gap-2 md:gap-3 overflow-visible">
+              <a href="/" className="shrink-0 cursor-pointer">
                 <img src="/logo.jpeg" alt="Jibaw" className="h-12 md:h-16 w-auto object-contain" />
               </a>
 
-              {/* Search f header - PC */}
               <div className="hidden md:block flex-1 min-w-0">
                 <HeaderSearch />
               </div>
 
-              <div className="hidden lg:flex items-center gap-1 border border-orange-300 rounded-full px-3 py-1.5 text-sm font-bold text-gray-700 shrink-0">
-                <span>📍</span> بني ملال، المغرب <span className="text-xs">▼</span>
+              <div className="mr-auto md:mr-0">
+                <LocationSelector />
               </div>
 
-              <a href="/checkout" className="relative bg-jibaw text-white px-4 py-2 rounded-full font-bold text-sm md:text-base inline-flex items-center overflow-visible shrink-0 mr-auto md:mr-0">
+              <a href="/checkout" className="relative bg-jibaw text-white px-4 py-2 rounded-full font-bold text-sm md:text-base inline-flex items-center overflow-visible shrink-0 cursor-pointer">
                 <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 md:h-4 w-auto object-contain" />
                 <CartBadge />
               </a>
             </div>
 
-            {/* Search f header - telephone, ster tani */}
             <div className="md:hidden mt-3">
               <HeaderSearch />
             </div>

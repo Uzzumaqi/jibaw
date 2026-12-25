@@ -5,91 +5,109 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 
 const BRANCHES = {
-  makla: { title: 'الأكل', emoji: '🍲' },
-  saydaliya: { title: 'أدوية / صيدلية', emoji: '💊' },
-  ba9ala: { title: 'تقضية / بقالة', emoji: '🧺' },
-  electroniques: { title: 'إلكترونيات', emoji: '📱' },
-  kotob: { title: 'كتب', emoji: '📚' },
-  wroud: { title: 'ورود', emoji: '🌹' },
-  cakes: { title: 'كيك / عيد ميلاد', emoji: '🎂' },
+  makla: { title: 'الأكل', emoji: '🍲', sell: 'بيع ماكلتك', sub: 'مع جيب او، بيع و شري الماكلة لي بغيتي، والتوصيل لباب دارك' },
+  saydaliya: { title: 'أدوية / صيدلية', emoji: '💊', sell: 'بيع حاجتك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
+  ba9ala: { title: 'تقضية / بقالة', emoji: '🧺', sell: 'بيع حاجتك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
+  electroniques: { title: 'إلكترونيات', emoji: '📱', sell: 'بيع حاجتك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
+  kotob: { title: 'كتب', emoji: '📚', sell: 'بيع كتابك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
+  wroud: { title: 'ورود', emoji: '🌹', sell: 'بيع وردك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
+  cakes: { title: 'كيك / عيد ميلاد', emoji: '🎂', sell: 'بيع كيكك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
 }
 
 const CATEGORY_LABELS = {
-  ftour: 'فطور 🍳',
-  ghda: 'غداء 🍲',
-  '3cha': 'عشاء 🌙',
-  snack: 'سناك 🍟',
-  pizza: 'بيتزا 🍕',
-  burger: 'برغر 🍔',
-  tajine: 'طاجين 🥘',
-  salade: 'سلطات 🥗',
-  jus: 'عصائر 🧃',
-  dessert: 'تحلية 🍰',
-  adwiya: 'أدوية 💊',
-  vitamines: 'فيتامينات 💪',
-  ta9diya: 'تقضية 🧺',
-  accessoires: 'إكسسوارات 🎧',
-  audio: 'صوتيات 🔊',
-  madrasa: 'مدرسة 🎒',
-  fournitures: 'أدوات 📚',
-  bouquet: 'باقة ورد 💐',
-  rose: 'ورد أحمر 🌹',
-  single: 'وردة وحدة 🌷',
-  combo: 'ورد + شوكولاطة 🍫🌹',
-  newyear: 'رأس السنة 🎆',
-  chocolat: 'كيك شوكولاطة 🍫',
-  fruits: 'كيك فواكه 🍓',
-  anniversaire: 'كيك عيد ميلاد 🎂',
-  mini: 'كيك صغير 🧁',
-  newyear_cake: 'كيك رأس السنة 🎆',
+  ftour: 'فطور 🍳', ghda: 'غداء 🍲', '3cha': 'عشاء 🌙', snack: 'سناك 🍟',
+  pizza: 'بيتزا 🍕', burger: 'برغر 🍔', tajine: 'طاجين 🥘', salade: 'سلطات 🥗',
+  jus: 'عصائر 🧃', dessert: 'تحلية 🍰', adwiya: 'أدوية 💊', vitamines: 'فيتامينات 💪',
+  ta9diya: 'تقضية 🧺', accessoires: 'إكسسوارات 🎧', audio: 'صوتيات 🔊',
+  madrasa: 'مدرسة 🎒', fournitures: 'أدوات 📚', bouquet: 'باقة ورد 💐',
+  rose: 'ورد أحمر 🌹', single: 'وردة وحدة 🌷', combo: 'ورد + شوكولاطة 🍫🌹',
+  newyear: 'رأس السنة 🎆', chocolat: 'كيك شوكولاطة 🍫', fruits: 'كيك فواكه 🍓',
+  anniversaire: 'كيك عيد ميلاد 🎂', mini: 'كيك صغير 🧁', newyear_cake: 'كيك رأس السنة 🎆',
+}
+
+const FORM_CATS = {
+  makla: ['ftour', 'ghda', '3cha', 'snack', 'pizza', 'burger', 'tajine', 'salade', 'jus', 'dessert'],
+  saydaliya: ['adwiya', 'vitamines'],
+  ba9ala: ['ta9diya'],
+  electroniques: ['accessoires', 'audio'],
+  kotob: ['madrasa', 'fournitures'],
+  wroud: ['bouquet', 'rose', 'single', 'combo'],
+  cakes: ['chocolat', 'fruits', 'anniversaire', 'mini'],
 }
 
 export default function BranchPage() {
   const { branch } = useParams()
   const [items, setItems] = useState([])
+  const [ratingsMap, setRatingsMap] = useState({})
+  const [loading, setLoading] = useState(true)
   const [cart, setCart] = useState([])
   const [showCart, setShowCart] = useState(false)
   const [selectedCat, setSelectedCat] = useState('all')
-  const [expandedIds, setExpandedIds] = useState([])
+  const [q, setQ] = useState('')
+  const [favs, setFavs] = useState([])
+  const [favOnly, setFavOnly] = useState(false)
+  const [imgIdx, setImgIdx] = useState({})
+  const [showForm, setShowForm] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [done, setDone] = useState(false)
+  const [photos, setPhotos] = useState([])
+  const formCats = FORM_CATS[branch] || []
+  const [form, setForm] = useState({ name: '', price: '', category: '', description: '', seller_name: '', seller_phone: '', city: 'بني ملال' })
   const timerRef = useRef(null)
-  const info = BRANCHES[branch] || { title: branch, emoji: '📦' }
+  const fileRef = useRef(null)
+  const info = BRANCHES[branch] || { title: branch, emoji: '📦', sell: 'بيع حاجتك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' }
+  const showRating = branch !== 'saydaliya'
+  const showSell = branch !== 'saydaliya'
 
   useEffect(() => {
-    async function load() {
-      const { data } = await supabase
-        .from('menu_items')
-        .select('*')
-        .eq('branch', branch)
-        .eq('is_available', true)
-        .order('name');
-      setItems(data || [])
-      setSelectedCat('all')
-    }
     load()
+    try { setFavs(JSON.parse(localStorage.getItem('jibaw_favs_' + branch) || '[]')) } catch {}
     const saved = localStorage.getItem('jibaw_cart')
     if (saved) setCart(JSON.parse(saved))
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }
   }, [branch])
 
-  const categories = useMemo(() => {
-    const uniq = [...new Set(items.map(i => i.category).filter(Boolean))]
-    return uniq
-  }, [items])
+  async function load() {
+    setLoading(true)
+    const { data } = await supabase.from('menu_items').select('*').eq('branch', branch).eq('is_available', true).order('name')
+    setItems(data || [])
+    setSelectedCat('all')
+    const { data: ratings } = await supabase.from('menu_ratings').select('item_id, rating').eq('status', 'approved')
+    if (ratings) {
+      const map = {}
+      ratings.forEach(r => {
+        if (!map[r.item_id]) map[r.item_id] = { sum: 0, count: 0 }
+        map[r.item_id].sum += r.rating
+        map[r.item_id].count += 1
+      })
+      Object.keys(map).forEach(k => { map[k].avg = map[k].sum / map[k].count })
+      setRatingsMap(map)
+    }
+    setLoading(false)
+  }
 
-  const filtered = selectedCat === 'all' ? items : items.filter(i => i.category === selectedCat)
+  const categories = useMemo(() => [...new Set(items.map(i => i.category).filter(Boolean))], [items])
 
-  function toggleDesc(id) {
-    setExpandedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  const filtered = items.filter(i =>
+    (!favOnly || favs.includes(i.id)) &&
+    (selectedCat === 'all' || i.category === selectedCat) &&
+    (!q.trim() || i.name.toLowerCase().includes(q.trim().toLowerCase()))
+  )
+
+  function toggleFav(id) {
+    setFavs(prev => {
+      const next = prev.includes(id) ? prev.filter(f => f !== id) : [...prev, id]
+      localStorage.setItem('jibaw_favs_' + branch, JSON.stringify(next))
+      return next
+    })
   }
 
   function addToCart(item) {
     const found = cart.find(i => i.id === item.id)
-    let next
-    if (found) {
-      next = cart.map(i => i.id === item.id ? { ...i, qty: (i.qty || 1) + 1 } : i)
-    } else {
-      next = [...cart, { ...item, qty: 1 }]
-    }
+    const next = found
+      ? cart.map(i => i.id === item.id ? { ...i, qty: (i.qty || 1) + 1 } : i)
+      : [...cart, { ...item, qty: 1 }]
     setCart(next)
     localStorage.setItem('jibaw_cart', JSON.stringify(next))
     window.dispatchEvent(new Event('cart-updated'))
@@ -100,153 +118,272 @@ export default function BranchPage() {
 
   const totalQty = cart.reduce((s, i) => s + (i.qty || 1), 0)
 
-  return (
-    <div style={{ padding: 20, maxWidth: 800, margin: '0 auto', fontFamily: 'sans-serif' }}>
+  function onPhoto(e) {
+    const files = [...(e.target.files || [])]
+    if (files.some(f => f.size > 5 * 1024 * 1024)) { setMsg('الصورة كبيرة بزاف - max 5MB'); return }
+    setPhotos(prev => [...prev, ...files].slice(0, 5))
+    e.target.value = ''
+  }
 
+  function removePhoto(i) {
+    setPhotos(prev => prev.filter((_, x) => x !== i))
+  }
+
+  async function submit(e) {
+    e.preventDefault()
+    setMsg('')
+    let phone = form.seller_phone.replace(/[\s\-\.]/g, '')
+    if (phone.startsWith('+212')) phone = '0' + phone.slice(4)
+    if (phone.startsWith('212')) phone = '0' + phone.slice(3)
+    if (!/^0[567]\d{8}$/.test(phone)) { setMsg('رقم الهاتف غير صحيح - مثال: 0612345678'); return }
+    if (!photos.length) { setMsg('زيد صورة ديال الحاجة'); return }
+    setSending(true)
+    try {
+      const urls = []
+      for (const photo of photos) {
+        const ext = (photo.name.split('.').pop() || 'jpg').toLowerCase()
+        const path = `${branch}-${Date.now()}-${urls.length}.${ext}`
+        const { error: upErr } = await supabase.storage.from('ay-haja').upload(path, photo)
+        if (upErr) throw upErr
+        urls.push(supabase.storage.from('ay-haja').getPublicUrl(path).data.publicUrl)
+      }
+      const { error } = await supabase.from('menu_items').insert({
+        name: form.name.trim(), description: form.description.trim(), price: Number(form.price),
+        category: form.category || formCats[0] || null, branch,
+        image_url: urls[0], images: urls,
+        seller_name: form.seller_name.trim(), seller_phone: phone, city: form.city.trim() || 'بني ملال',
+        status: 'pending', is_available: false,
+      })
+      if (error) throw error
+      setDone(true)
+    } catch (err) { setMsg('Erreur: ' + err.message) } finally { setSending(false) }
+  }
+
+  const inputCls = "w-full bg-white rounded-2xl px-4 py-3.5 font-bold text-right outline-none shadow-sm placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00]"
+
+  return (
+    <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5">
       {cart.length > 0 && showCart && (
-        <Link href="/checkout" style={{
-          position: 'fixed',
-          top: 80,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 50,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          background: '#5e5e5e',
-          color: 'white',
-          padding: '12px 18px',
-          borderRadius: 999,
-          textDecoration: 'none',
-          fontWeight: 'bold',
-          boxShadow: '0 10px 25px rgba(0,0,0,0.3)',
-          whiteSpace: 'nowrap',
-        }}>
-          <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 md:h-4 w-auto object-contain" /> عرض السلة ({totalQty}) →
-          <span
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowCart(false); if (timerRef.current) clearTimeout(timerRef.current) }}
-            style={{ background: 'transparent', width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, cursor: 'pointer' }}
-          >✕</span>
+        <Link href="/checkout" className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-[#5e5e5e] text-white px-5 py-3 rounded-full font-black shadow-xl whitespace-nowrap">
+          <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 w-auto object-contain" />
+          عرض السلة ({totalQty}) →
+          <span onClick={e => { e.preventDefault(); e.stopPropagation(); setShowCart(false); if (timerRef.current) clearTimeout(timerRef.current) }} className="w-6 h-6 rounded-full flex items-center justify-center text-xs cursor-pointer">✕</span>
         </Link>
       )}
 
-      <h1 style={{ fontSize: 28, fontWeight: 'bold', marginBottom: 12 }}>{info.title}</h1>
-
-      {(branch === 'wroud' || branch === 'cakes') && (
-        <div style={{ background: '#FEF3C7', border: '1px solid #F59E0B', borderRadius: 16, padding: 14, marginBottom: 16, textAlign: 'center' }}>
-          <b style={{ fontSize: 16 }}>🎆 رأس السنة - اطلب دابا قبل ما يساليو!</b>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#666' }}>التوصيل ف 25 دقيقة ف بني ملال - و نكتبو ليك الرسالة اللي بغيتي فابور</p>
-        </div>
-      )}
-
-      {categories.length > 0 && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-          <button onClick={() => setSelectedCat('all')} style={{
-            padding: '8px 16px', borderRadius: 999, border: 'none', cursor: 'pointer', fontWeight: 'bold',
-            background: selectedCat === 'all' ? '#F97316' : 'white',
-            color: selectedCat === 'all' ? 'white' : '#333',
-            boxShadow: '0 1px 4px rgba(0,0,0,0.1)'
-          }}>
-            الكل ({items.length})
-          </button>
-          {categories.map(cat => (
-            <button key={cat} onClick={() => setSelectedCat(cat)} style={{
-              padding: '8px 16px', borderRadius: 999, border: 'none', cursor: 'pointer', fontWeight: 'bold',
-              background: selectedCat === cat ? '#F97316' : 'white',
-              color: selectedCat === cat ? 'white' : '#333',
-              boxShadow: '0 1px 4px rgba(0,0,0,0.1)'
-            }}>
-              {CATEGORY_LABELS[cat] || cat} ({items.filter(i => i.category === cat).length})
-            </button>
-          ))}
-        </div>
-      )}
-
-      {filtered.length === 0 && <p>لا توجد منتجات في هذا القسم.</p>}
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14, alignItems: 'start' }}>
-        {filtered.map((item) => {
-          const isExpanded = expandedIds.includes(item.id)
-          return (
-            <div key={item.id} style={{
-              border: '1px solid #eee',
-              borderRadius: 20,
-              overflow: 'hidden',
-              background: 'white',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 2px 10px rgba(0,0,0,0.06)',
-              minHeight: 360,
-            }}>
-              <div style={{ width: '100%', height: 180, background: '#f5f5f5', overflow: 'hidden', flexShrink: 0 }}>
-                {item.image_url ? (
-                  <img
-                    src={item.image_url}
-                    alt={item.name}
-                    loading="lazy"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', display: 'block' }}
-                  />
-                ) : (
-                  <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, background: '#FFE4C7' }}>{info.emoji}</div>
-                )}
-              </div>
-
-              <div style={{ height: 1, background: '#eee' }} />
-
-              <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
-                <b style={{ fontSize: 16, lineHeight: 1.3, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
-                  {item.name}
-                </b>
-
-                <p style={{ margin: 0, color: '#666', fontSize: 13, lineHeight: 1.4, flex: 1, wordBreak: 'break-word' }}>
-                  <span style={{
-                    display: isExpanded ? 'block' : '-webkit-box',
-                    WebkitLineClamp: isExpanded ? 'unset' : 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                  }}>
-                    {item.description}
-                  </span>
-                  {item.description && (
-                    <button
-                      onClick={() => toggleDesc(item.id)}
-                      style={{ background: 'none', border: 'none', color: '#F97316', fontWeight: 'bold', fontSize: 12, cursor: 'pointer', padding: '2px 0 0' }}
-                    >
-                      {isExpanded ? ' ▲ أقل' : '... المزيد'}
-                    </button>
-                  )}
-                </p>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: 8 }}>
-                  <b style={{ fontSize: 18, color: '#111' }}>{item.price} درهم</b>
-                  <button onClick={() => addToCart(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, width: 32, height: 32, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <img
-                      src="/plus.png"
-                      alt="أضف"
-                      style={{ width: 32, height: 32, display: 'block', objectFit: 'contain' }}
-                    />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )
-        })}
+      <div className="bg-[linear-gradient(180deg,#0A2A5E_0%,#123A7A_100%)] rounded-[26px] text-center px-4 py-6 shadow-sm">
+        {/* <div className="text-5xl">{info.emoji}</div> */}
+        {/* <h1 className="text-white font-black text-2xl mt-1">{info.title}</h1> */}
+        <p className="text-white/90 font-bold mt-1 text-sm md:text-base">{info.sub}</p>
       </div>
 
-      <Link href="/ay-haja" style={{ textDecoration: 'none', display: 'block', marginTop: 24 }}>
-        <div style={{ background: '#FFF7ED', border: '2px dashed #F97316', borderRadius: 16, padding: 20, textAlign: 'center' }}>
-          <div style={{ fontSize: 32 }}>🤔</div>
-          <div style={{ fontWeight: 'bold', fontSize: 17, color: '#333', marginTop: 6 }}>
-            ما لقيتيش داكشي اللي بغيتي ف {info.title} ؟
-          </div>
-          <div style={{ color: '#666', fontSize: 14, marginTop: 4 }}>
-            كتبو لينا ف أي حاجة - و حنا نجيبوه ليك لباب دارك
-          </div>
-          <div style={{ display: 'inline-block', marginTop: 12, background: '#F97316', color: 'white', padding: '10px 22px', borderRadius: 999, fontWeight: 'bold', fontSize: 15 }}>
-            كتب لينا ف أي حاجة ✍️
+      {(branch === 'wroud' || branch === 'cakes') && (
+        <div className="bg-[#FEF3C7] border border-[#F59E0B] rounded-2xl p-3.5 mt-4 text-center">
+          <b>🎆 رأس السنة - اطلب دابا قبل ما يساليو!</b>
+          <p className="text-[13px] text-gray-600 font-bold mt-1">التوصيل ف 25 دقيقة ف بني ملال - و نكتبو ليك الرسالة اللي بغيتي فابور</p>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 bg-white rounded-2xl px-3 py-2 mt-4 shadow-sm border border-orange-100">
+        <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/search%20(1).png" alt="بحث" className="shrink-0 w-5 h-5 object-contain" />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder={`قلب في ${info.title}...`} className="flex-1 min-w-0 outline-none font-bold text-sm placeholder:text-gray-400" />
+      </div>
+
+      <div className="flex gap-1.5 mt-3 overflow-x-auto pb-1">
+        <button type="button" onClick={() => { setSelectedCat('all'); setFavOnly(false) }} className={`shrink-0 px-3 py-1.5 md:px-4 md:py-2 rounded-full font-black text-xs md:text-sm cursor-pointer shadow-sm ${selectedCat === 'all' && !favOnly ? 'bg-[#FF6B00] text-white' : 'bg-white text-gray-800 border border-orange-100'}`}>
+          الكل ({items.length})
+        </button>
+        {categories.map(c => (
+          <button key={c} type="button" onClick={() => { setSelectedCat(c); setFavOnly(false) }} className={`shrink-0 px-3 py-1.5 md:px-4 md:py-2 rounded-full font-black text-xs md:text-sm cursor-pointer shadow-sm ${selectedCat === c && !favOnly ? 'bg-[#FF6B00] text-white' : 'bg-white text-gray-800 border border-orange-100'}`}>
+            {CATEGORY_LABELS[c] || c} ({items.filter(i => i.category === c).length})
+          </button>
+        ))}
+        <button type="button" onClick={() => setFavOnly(!favOnly)} className={`shrink-0 flex items-center gap-1 px-3 py-1.5 md:px-4 md:py-2 rounded-full font-black text-xs md:text-sm cursor-pointer shadow-sm ${favOnly ? 'bg-red-500 text-white' : 'bg-white text-gray-800 border border-orange-100'}`}>
+          المفضلة <span>{favOnly ? '♥' : '♡'}</span>
+          {favs.length > 0 && <span className={`text-[11px] px-1.5 rounded-full ${favOnly ? 'bg-white text-red-500' : 'bg-red-100 text-red-500'}`}>{favs.length}</span>}
+        </button>
+      </div>
+
+      {loading ? <p className="text-center text-[#14213D] font-black py-10">كانقلبو...</p>
+      : filtered.length === 0 ? (
+        <div className="bg-white rounded-2xl p-8 text-center mt-4 border border-orange-100">
+          <div className="text-5xl">{info.emoji}</div>
+          <p className="font-black mt-2">{favOnly ? 'ما درتي قلب لحتى حاجة' : 'ما كاين حتى حاجة هنا دابا'}</p>
+          <p className="text-gray-500 text-sm font-bold">{favOnly ? 'برك على ♡ فوق أي حاجة عجباتك و غادي تبان ليك هنا' : 'كون نتا لول لي يبيع حاجتو'}</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-4">
+          {filtered.map(item => {
+            const imgs = Array.isArray(item.images) && item.images.length ? item.images : (item.image_url ? [item.image_url] : [])
+            const idx = imgIdx[item.id] || 0
+            const isFav = favs.includes(item.id)
+            const r = ratingsMap[item.id]
+            return (
+              <div key={item.id} className="bg-white rounded-[20px] overflow-hidden shadow-sm border border-orange-100">
+                <div className="relative">
+                  {imgs.length ? (
+                    <div dir="ltr" onScroll={e => setImgIdx(prev => ({ ...prev, [item.id]: Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth) }))}
+                      className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {imgs.map((src, i) => (
+                        <Link key={i} href={`/${branch}/${item.id}`} className="block w-full min-w-full snap-center">
+                          <img src={src} alt={item.name} loading="lazy" draggable={false} className="w-full h-36 md:h-44 object-cover select-none" />
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    <Link href={`/${branch}/${item.id}`} className="flex w-full h-36 md:h-44 items-center justify-center text-6xl bg-[#FFE4C7]">{info.emoji}</Link>
+                  )}
+
+                  <button type="button" onClick={() => toggleFav(item.id)} className="absolute top-2 left-2 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow cursor-pointer text-base leading-none">
+                    <span className={isFav ? 'text-red-500' : 'text-gray-600'}>{isFav ? '♥' : '♡'}</span>
+                  </button>
+
+                  {imgs.length > 1 && (
+                    <>
+                      <span className="absolute top-2 right-2 bg-black/50 text-white text-[11px] font-black px-2 py-0.5 rounded-full">{idx + 1}/{imgs.length}</span>
+                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+                        {imgs.map((_, i) => <span key={i} className={`h-1.5 rounded-full ${i === idx ? 'w-4 bg-[#FF6B00]' : 'w-1.5 bg-white/80'}`} />)}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="p-3 text-right">
+                  <Link href={`/${branch}/${item.id}`} className="block">
+                    <div className="font-black text-[15px] truncate">{item.name}</div>
+                    <div className="text-gray-500 text-xs font-bold mt-0.5 truncate">
+                      👤 {item.seller_name || 'Jibaw'} <span className="text-gray-300">|</span> 📍 {item.city || 'بني ملال'}
+                    </div>
+                    {showRating && (
+                      <div className="flex items-center gap-1.5 mt-1">
+                        <span dir="ltr" className="flex flex-row text-[13px] leading-none tracking-tight">
+                          {[1, 2, 3, 4, 5].map(n => <span key={n} className={r && n <= Math.round(r.avg) ? 'text-[#FF6B00]' : 'text-gray-300'}>★</span>)}
+                        </span>
+                        <span className="text-gray-500 text-[11px] font-bold">{r ? `${r.avg.toFixed(1)} (${r.count})` : 'مزال ما كاين تقييم'}</span>
+                      </div>
+                    )}
+                  </Link>
+                  <div className="flex items-center justify-between mt-1.5">
+                    <div className="text-[#FF6B00] font-black text-lg">{item.price} <span className="text-sm">درهم</span></div>
+                    <button type="button" onClick={() => addToCart(item)} className="cursor-pointer shrink-0">
+                      <img src="/plus.png" alt="أضف" className="w-8 h-8 object-contain block" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <div className={`grid gap-3 mt-6 ${showSell ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {showSell && (
+          <button type="button" onClick={() => { setShowForm(true); setDone(false); setForm(f => ({ ...f, category: formCats[0] || '' })) }}
+            className="bg-[#FF6B00] rounded-[24px] p-4 text-center text-white cursor-pointer shadow-lg shadow-orange-200">
+            <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="w-10 h-10 object-contain mx-auto" />
+            <div className="font-black text-lg mt-1">{info.sell}</div>
+            <div className="text-white/85 font-bold text-xs mt-0.5">حط حاجتك وحنا نتكلفو بالتوصيل</div>
+            <span className="inline-block mt-3 bg-white text-[#FF6B00] font-black text-sm px-5 py-2 rounded-full">بيع دابا</span>
+          </button>
+        )}
+
+        <Link href="/ay-haja" className="bg-[#FFF7ED] border-2 border-dashed border-[#F97316] rounded-[24px] p-4 text-center block">
+          <div className="text-4xl">🤔</div>
+          <div className="font-black text-lg mt-1">ما لقيتيش داكشي اللي بغيتي؟</div>
+          <div className="text-gray-500 font-bold text-xs mt-0.5">كتبو لينا ف أي حاجة ونجيبوه ليك لباب دارك</div>
+          <span className="inline-block mt-3 bg-[#F97316] text-white font-black text-sm px-5 py-2 rounded-full">كتب لينا ف أي حاجة ✍️</span>
+        </Link>
+      </div>
+
+      {showForm && showSell && (
+        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end md:items-center justify-center p-0 md:p-3" onClick={() => setShowForm(false)}>
+          <div className="bg-[linear-gradient(180deg,#FFF7ED_0%,#FFE8D2_100%)] rounded-t-[28px] md:rounded-[28px] w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="max-h-[94vh] overflow-y-auto p-5 m-1.5 [direction:ltr] [&>*]:[direction:rtl] [scrollbar-width:thin] [scrollbar-color:#FF6B00_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[#FF6B00] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
+              {done ? (
+                <div className="text-center py-10">
+                  <div className="text-6xl">✅</div>
+                  <h2 className="font-black text-xl mt-2">وصلاتنا حاجتك!</h2>
+                  <p className="text-gray-500 font-bold text-sm mt-1">غادي نراجعوها و نعيطو ليك، و ملي توافق غادي تبان هنا و حنا نتكلفو بالتوصيل.</p>
+                  <button type="button" onClick={() => setShowForm(false)} className="mt-4 bg-[#FF6B00] text-white font-black px-6 py-3 rounded-full cursor-pointer">صافي</button>
+                </div>
+              ) : (
+                <form onSubmit={submit} className="space-y-4">
+                  <div className="relative text-center">
+                    <button type="button" onClick={() => setShowForm(false)} className="absolute left-0 top-0 w-9 h-9 bg-white rounded-full font-black text-gray-500 cursor-pointer shadow-sm">✕</button>
+                    <h2 className="font-black text-2xl md:text-3xl text-[#14213D]">{info.sell} في <span className="text-[#FF6B00]">Jibaw</span> {info.emoji}</h2>
+                    <p className="font-bold text-gray-600 mt-1">حط صور، حدد الثمن، وحنا نتكلفو بالتوصيل!</p>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="col-span-1 row-span-2 relative">
+                      <button type="button" onClick={() => fileRef.current?.click()} className="relative bg-white rounded-3xl overflow-hidden min-h-[180px] w-full h-full border-4 border-white shadow cursor-pointer block">
+                        {photos[0] ? <>
+                          <img src={URL.createObjectURL(photos[0])} alt="الصورة الرئيسية" className="absolute inset-0 w-full h-full object-cover" />
+                          <span className="absolute top-2 right-2 w-7 h-7 bg-[#FF6B00] text-white rounded-full flex items-center justify-center font-black">✓</span>
+                          <span className="absolute bottom-2 right-2 left-2 bg-white/95 rounded-full text-xs font-black py-1">📷 الصورة الرئيسية</span>
+                        </> : <span className="flex flex-col items-center justify-center h-full gap-2 font-black text-gray-600"><span className="w-11 h-11 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-2xl">+</span>الصورة الرئيسية</span>}
+                      </button>
+                      {photos[0] && (
+                        <button type="button" onClick={() => removePhoto(0)} className="absolute top-2 left-2 w-7 h-7 bg-red-500 text-white rounded-full font-black text-sm cursor-pointer shadow z-10">✕</button>
+                      )}
+                    </div>
+                    {[1, 2, 3, 4].map(i => (
+                      <div key={i} className="relative">
+                        <button type="button" onClick={() => fileRef.current?.click()} className="relative aspect-square w-full bg-white/60 border-2 border-dashed border-orange-300 rounded-3xl overflow-hidden cursor-pointer block">
+                          {photos[i] ? <img src={URL.createObjectURL(photos[i])} alt="صورة" className="absolute inset-0 w-full h-full object-cover" />
+                          : <span className="flex flex-col items-center justify-center h-full gap-1 text-xs font-black text-gray-600"><span className="w-8 h-8 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-xl">+</span>زيد صورة</span>}
+                        </button>
+                        {photos[i] && (
+                          <button type="button" onClick={() => removePhoto(i)} className="absolute top-1.5 left-1.5 w-6 h-6 bg-red-500 text-white rounded-full font-black text-xs cursor-pointer shadow z-10">✕</button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-center text-xs font-bold text-gray-500">ⓘ زيد حتى 5 صور {photos.length > 0 && `(${photos.length}/5)`}</p>
+                  <input ref={fileRef} type="file" accept="image/*" multiple onChange={onPhoto} className="hidden" />
+
+                  <div>
+                    <label className="font-black block mb-2">شنو كتبيع؟</label>
+                    <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="مثلا: طاجين دجاج" className={inputCls} />
+                  </div>
+                  <div>
+                    <label className="font-black block mb-2">الثمن بالدرهم</label>
+                    <div className="relative">
+                      <input required type="number" min="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder="مثلا: 50" className={inputCls} />
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 bg-orange-100 text-[#FF6B00] font-black text-sm px-3 py-1 rounded-full">د.م.</span>
+                    </div>
+                  </div>
+                  {formCats.length > 0 && (
+                    <div>
+                      <label className="font-black block mb-2">التصنيف</label>
+                      <div className="flex gap-2 flex-wrap">
+                        {formCats.map(c => (
+                          <button key={c} type="button" onClick={() => setForm({ ...form, category: c })} className={`px-4 py-2.5 rounded-full font-black cursor-pointer shadow-sm ${form.category === c ? 'bg-[#FF6B00] text-white' : 'bg-white text-gray-800'}`}>{CATEGORY_LABELS[c] || c}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div>
+                    <label className="font-black block mb-2">الوصف</label>
+                    <div className="relative">
+                      <textarea rows={3} maxLength={500} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="وصف الحاجة ديالك..." className={inputCls} />
+                      <span className="absolute bottom-2 left-3 text-xs font-bold text-gray-400">{form.description.length}/500</span>
+                    </div>
+                  </div>
+                  <input required value={form.seller_name} onChange={e => setForm({ ...form, seller_name: e.target.value })} placeholder="الاسم ديالك *" className={inputCls} />
+                  <input required type="tel" inputMode="numeric" value={form.seller_phone} onChange={e => setForm({ ...form, seller_phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className={inputCls} />
+                  <input required value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} placeholder="المدينة - مثلا: بني ملال *" className={inputCls} />
+                  {msg && <p className="text-red-500 font-bold text-sm">{msg}</p>}
+                  <button disabled={sending} className="w-full bg-[#FF6B00] text-white py-4 rounded-2xl font-black text-lg cursor-pointer shadow-lg">
+                    {sending ? 'كانصيفطو... ⏳' : 'صيفط للمراجعة ✈'}
+                  </button>
+                  <p className="text-center text-xs font-bold text-gray-600 pb-2">🛡 غادي نراجعو الإعلان ديالك، إلا تقبل غادي يبان في <span className="text-[#FF6B00]">Jibaw</span> وحنا نتكلفو بالتوصيل</p>
+                </form>
+              )}
+            </div>
           </div>
         </div>
-      </Link>
+      )}
     </div>
   )
 }

@@ -26,3 +26,25 @@ h1, h2, h3 {
 button, a {
   font-weight: 700;
 }
+        @keyframes hero-zoom {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.08); }
+        }
+        .hero-zoom {
+          animation: hero-zoom 14s ease-in-out infinite;
+        }
+        @keyframes float-badge {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-8px); }
+        }
+        .float-badge {
+          animation: float-badge 3.5s ease-in-out infinite;
+        }
+        .float-badge-2 {
+          animation: float-badge 4.2s ease-in-out infinite;
+          animation-delay: 0.8s;
+        }
+        .float-badge-3 {
+          animation: float-badge 3.8s ease-in-out infinite;
+          animation-delay: 1.6s;
+        }
