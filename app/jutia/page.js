@@ -163,7 +163,8 @@ export default function JutiaPage() {
           </button>
         ))}
         <button type="button" onClick={() => setFavOnly(!favOnly)} className={`shrink-0 flex items-center gap-1 px-3 py-1.5 md:px-4 md:py-2 rounded-full font-black text-xs md:text-sm cursor-pointer shadow-sm ${favOnly ? 'bg-red-500 text-white' : 'bg-white text-gray-800 border border-orange-100'}`}>
-          المفضلة <span className="block leading-none text-[13px] translate-y-[1px]">{favOnly ? '♥' : '♡'}</span>
+          المفضلة
+          <svg width="14" height="14" viewBox="0 0 24 24" fill={favOnly ? 'white' : 'none'} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
           {favs.length > 0 && <span className={`text-[11px] px-1.5 rounded-full ${favOnly ? 'bg-white text-red-500' : 'bg-red-100 text-red-500'}`}>{favs.length}</span>}
         </button>
       </div>
@@ -173,7 +174,7 @@ export default function JutiaPage() {
         <div className="bg-white rounded-2xl p-8 text-center mt-4 border border-orange-100">
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="جوطية" className="w-20 h-20 object-contain mx-auto" />
           <p className="font-black mt-2">{favOnly ? 'ما درتي قلب لحتى حاجة' : 'ما كاين حتى حاجة هنا دابا'}</p>
-          <p className="text-gray-500 text-sm font-bold">{favOnly ? 'برك على ♡ فوق أي حاجة عجباتك و غادي تبان ليك هنا' : 'كون نتا لول لي يبيع حاجتو'}</p>
+          <p className="text-gray-500 text-sm font-bold">{favOnly ? 'برك على القلب فوق أي حاجة عجباتك و غادي تبان ليك هنا' : 'كون نتا لول لي يبيع حاجتو'}</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4 mt-4">
@@ -185,50 +186,35 @@ export default function JutiaPage() {
             return (
               <div key={item.id} className="bg-white rounded-[20px] overflow-hidden shadow-sm border border-orange-100 min-w-0">
                 <div className="relative">
-                  <div
-                    dir="ltr"
-                    onScroll={e => setImgIdx(prev => ({ ...prev, [item.id]: Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth) }))}
-                    className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  >
+                  <div dir="ltr" onScroll={e => setImgIdx(prev => ({ ...prev, [item.id]: Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth) }))} className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {imgs.map((src, i) => (
                       <Link key={i} href={`/jutia/${item.id}`} className="block w-full min-w-full snap-center">
                         <img src={src} alt={item.title} loading="lazy" draggable={false} className="w-full h-32 md:h-44 object-cover select-none" />
                       </Link>
                     ))}
                   </div>
-
                   <button type="button" onClick={() => toggleFav(item.id)} className="absolute top-2 left-2 w-8 h-8 bg-white rounded-full grid place-items-center shadow cursor-pointer">
-                    <span className={`block leading-none text-[17px] translate-y-[1px] ${isFav ? 'text-red-500' : 'text-gray-600'}`}>{isFav ? '♥' : '♡'}</span>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill={isFav ? '#EF4444' : 'none'} stroke={isFav ? '#EF4444' : '#4B5563'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
                   </button>
-
                   {imgs.length > 1 && (
                     <>
                       <span className="absolute top-2 right-2 bg-black/50 text-white text-[11px] font-black px-2 py-0.5 rounded-full">{idx + 1}/{imgs.length}</span>
                       <div className="absolute bottom-2 left-2 flex gap-1">
-                        {imgs.map((_, i) => (
-                          <span key={i} className={`h-1.5 rounded-full ${i === idx ? 'w-4 bg-[#FF6B00]' : 'w-1.5 bg-white/80'}`} />
-                        ))}
+                        {imgs.map((_, i) => <span key={i} className={`h-1.5 rounded-full ${i === idx ? 'w-4 bg-[#FF6B00]' : 'w-1.5 bg-white/80'}`} />)}
                       </div>
                     </>
                   )}
-
                   {item.condition && <span className="absolute bottom-2 right-2 max-w-[72%] truncate bg-[#FFE8C7] text-[#7A4A00] text-[10px] md:text-[11px] font-black px-2 py-1 rounded-full">✦ {item.condition}</span>}
                 </div>
                 <Link href={`/jutia/${item.id}`} className="block p-2.5 md:p-3 text-right">
                   <div className="font-black text-sm md:text-[15px] truncate">{item.title}</div>
                   <div className="text-[#FF6B00] font-black text-base md:text-lg mt-0.5">{item.price} <span className="text-xs md:text-sm">درهم</span></div>
-                  <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5 truncate">
-                    👤 {item.seller_name || 'بائع'} <span className="text-gray-300">|</span> 📍 {item.city || 'بني ملال'}
-                  </div>
+                  <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5 truncate">👤 {item.seller_name || 'بائع'} <span className="text-gray-300">|</span> 📍 {item.city || 'بني ملال'}</div>
                   <div className="flex items-center gap-1 mt-1 min-w-0">
                     <span dir="ltr" className="flex flex-row shrink-0 text-[12px] leading-none">
-                      {[1, 2, 3, 4, 5].map(n => (
-                        <span key={n} className={r && n <= Math.round(r.avg) ? 'text-[#FF6B00]' : 'text-gray-300'}>★</span>
-                      ))}
+                      {[1, 2, 3, 4, 5].map(n => <span key={n} className={r && n <= Math.round(r.avg) ? 'text-[#FF6B00]' : 'text-gray-300'}>★</span>)}
                     </span>
-                    <span className="text-gray-500 text-[10px] md:text-[11px] font-bold truncate">
-                      {r ? `${r.avg.toFixed(1)} (${r.count})` : 'مزال ما كاين تقييم'}
-                    </span>
+                    <span className="text-gray-500 text-[10px] md:text-[11px] font-bold truncate">{r ? `${r.avg.toFixed(1)} (${r.count})` : 'مزال ما كاين تقييم'}</span>
                   </div>
                 </Link>
               </div>
@@ -262,7 +248,6 @@ export default function JutiaPage() {
                     <h2 className="font-black text-2xl md:text-3xl text-[#14213D]">بيع حاجتك في <span className="text-[#FF6B00]">Jibaw</span> 📦</h2>
                     <p className="font-bold text-gray-600 mt-1">حط صور، حدد الثمن، وحنا نتكلفو بالباقي!</p>
                   </div>
-
                   <div className="grid grid-cols-3 gap-2">
                     <button type="button" onClick={() => fileRef.current?.click()} className="col-span-1 row-span-2 relative bg-white rounded-3xl overflow-hidden min-h-[180px] border-4 border-white shadow cursor-pointer">
                       {photos[0] ? <>
@@ -280,7 +265,6 @@ export default function JutiaPage() {
                   </div>
                   <p className="text-center text-xs font-bold text-gray-500">ⓘ زيد حتى 5 صور {photos.length > 0 && `(${photos.length}/5)`}</p>
                   <input ref={fileRef} type="file" accept="image/*" multiple onChange={onPhoto} className="hidden" />
-
                   <div>
                     <label className="font-black block mb-2">شنو كتبيع؟</label>
                     <input required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="مثلا: iPhone 12" className={inputCls} />
@@ -318,9 +302,7 @@ export default function JutiaPage() {
                   <input required value={form.seller_name} onChange={e => setForm({ ...form, seller_name: e.target.value })} placeholder="الاسم ديالك *" className={inputCls} />
                   <input required type="tel" inputMode="numeric" value={form.seller_phone} onChange={e => setForm({ ...form, seller_phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className={inputCls} />
                   {msg && <p className="text-red-500 font-bold text-sm">{msg}</p>}
-                  <button disabled={sending} className="w-full bg-[#FF6B00] text-white py-4 rounded-2xl font-black text-lg cursor-pointer shadow-lg">
-                    {sending ? 'كانصيفطو... ⏳' : 'صيفط للمراجعة ✈'}
-                  </button>
+                  <button disabled={sending} className="w-full bg-[#FF6B00] text-white py-4 rounded-2xl font-black text-lg cursor-pointer shadow-lg">{sending ? 'كانصيفطو... ⏳' : 'صيفط للمراجعة ✈'}</button>
                   <p className="text-center text-xs font-bold text-gray-600 pb-2">🛡 غادي نراجعو الإعلان ديالك، إلا تقبل غادي يبان في <span className="text-[#FF6B00]">Jibaw</span> وحنا نتكلفو بالتوصيل</p>
                 </form>
               )}
