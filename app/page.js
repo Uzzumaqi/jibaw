@@ -296,9 +296,7 @@ export default function Home() {
                     <span className="w-3 h-3 rounded-full bg-white animate-ping shrink-0" />
                     <span>كيتسجل دابا... {seconds} ثانية</span>
                   </div>
-                  <button type="button" onClick={stopRecording} className="mt-3 w-full bg-white text-red-600 py-3.5 rounded-xl font-black text-lg cursor-pointer">
-                    وقف التسجيل
-                  </button>
+                  <button type="button" onClick={stopRecording} className="mt-3 w-full bg-white text-red-600 py-3.5 rounded-xl font-black text-lg cursor-pointer">وقف التسجيل</button>
                   <p className="text-center text-sm mt-2 text-red-100">هضر، و ملي تسالي برك على وقف التسجيل</p>
                 </div>
               )}
@@ -340,9 +338,7 @@ export default function Home() {
 
           <div className="flex flex-wrap gap-2 mt-4 justify-center md:justify-start">
             {chips.map(chip => (
-              <button key={chip.label} type="button" onClick={() => { setAnything(chip.text); setShowForm(true); setDone(false) }} className="bg-white/80 hover:bg-white border border-orange-200 rounded-full px-4 py-2 text-sm font-black text-gray-700 cursor-pointer">
-                {chip.label}
-              </button>
+              <button key={chip.label} type="button" onClick={() => { setAnything(chip.text); setShowForm(true); setDone(false) }} className="bg-white/80 hover:bg-white border border-orange-200 rounded-full px-4 py-2 text-sm font-black text-gray-700 cursor-pointer">{chip.label}</button>
             ))}
           </div>
 
@@ -351,20 +347,14 @@ export default function Home() {
 
         <div className="relative rounded-2xl overflow-hidden h-[280px] md:h-[360px] bg-orange-200 min-w-0 w-full max-w-full">
           {SLIDES.map((s, i) => (
-            <img key={s.img} src={s.img} alt={s.label}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${i === slide ? 'opacity-100' : 'opacity-0'}`} />
+            <img key={s.img} src={s.img} alt={s.label} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${i === slide ? 'opacity-100' : 'opacity-0'}`} />
           ))}
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_50%,rgba(0,0,0,0.45)_100%)] pointer-events-none" />
-
           <div className="absolute top-3 left-3 bg-white/95 rounded-full pl-3 pr-2 py-1.5 flex items-center gap-2 shadow-lg">
             <span className="w-7 h-7 bg-[#FFF1E0] rounded-full flex items-center justify-center text-sm">⭐</span>
             <span className="font-black text-xs" dir="ltr">4.9</span>
           </div>
-
-          <div className={`absolute bottom-14 right-3 bg-white/95 rounded-full px-3.5 py-2 shadow-lg font-bold text-xs transition-all duration-500 ${toastOn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>
-            {TOASTS[toast]}
-          </div>
-
+          <div className={`absolute bottom-14 right-3 bg-white/95 rounded-full px-3.5 py-2 shadow-lg font-bold text-xs transition-all duration-500 ${toastOn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>{TOASTS[toast]}</div>
           <div className="absolute bottom-3 right-3 left-3">
             <div key={slide} className="text-white font-black text-lg md:text-xl drop-shadow">{SLIDES[slide].label}</div>
             <div className="flex gap-1.5 mt-2">
@@ -376,7 +366,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== TRUST BAR ===== */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3 mt-4">
         {[
           ['🛵', 'توصيل سريع', 'في 30 دقيقة ف بني ملال'],
@@ -394,35 +383,23 @@ export default function Home() {
         ))}
       </section>
 
-      {/* ===== JOUTIA JIBAW ===== */}
       <section className="relative mt-4 rounded-[24px] overflow-hidden text-right w-full box-border bg-[radial-gradient(circle_at_85%_20%,#1B3A6B_0%,#0A1F44_50%,#061633_100%)] p-4 md:px-6 md:py-5 shadow-lg">
         <span className="absolute top-3 left-4 text-[#FFD166] text-xs pointer-events-none">✦</span>
         <div className="absolute -top-20 right-1/3 w-56 h-56 rounded-full bg-orange-500/10 blur-2xl pointer-events-none" />
-
         <div className="relative md:flex md:items-center md:gap-6">
           <div className="flex items-center justify-between gap-3 md:shrink-0">
             <div className="min-w-0">
-              <h2 className="font-black text-[22px] md:text-[28px] leading-tight text-white whitespace-nowrap">
-                جوطية <span className="text-[#FF7A00]">Jibaw</span>
-              </h2>
-              <p className="text-white/90 text-[12px] md:text-[13px] font-bold mt-1 whitespace-nowrap">
-                بيع وشري مع الناس بثمن مزيان
-              </p>
+              <h2 className="font-black text-[22px] md:text-[28px] leading-tight text-white whitespace-nowrap">جوطية <span className="text-[#FF7A00]">Jibaw</span></h2>
+              <p className="text-white/90 text-[12px] md:text-[13px] font-bold mt-1 whitespace-nowrap">بيع وشري مع الناس بثمن مزيان</p>
               <div className="relative inline-block mt-3.5">
-                <span className="absolute -top-2.5 right-4 z-10 bg-[#E63946] text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow">
-                  جديد
-                </span>
+                <span className="absolute -top-2.5 right-4 z-10 bg-[#E63946] text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow">جديد</span>
                 <a href="/jutia" className="flex items-center justify-center gap-2 bg-[#FF7A00] text-white font-black text-sm w-[165px] py-2.5 rounded-full cursor-pointer shadow">
-                  دخل للجوطية <span>←</span>
+                  دخل للجوطية
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 12H5" /><path d="M11 18l-6-6 6-6" /></svg>
                 </a>
               </div>
             </div>
-
-            <img
-              src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/woman.png"
-              alt="جوطية Jibaw"
-              className="w-[92px] h-[92px] md:hidden object-contain shrink-0"
-            />
+            <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="جوطية Jibaw" className="w-[92px] h-[92px] md:hidden object-contain mix-blend-lighten shrink-0" />
           </div>
 
           <div dir="ltr" className="relative overflow-hidden mt-4 md:mt-0 md:flex-1 md:min-w-0 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
@@ -437,14 +414,9 @@ export default function Home() {
             </div>
           </div>
 
-          <img
-            src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg"
-            alt="جوطية Jibaw"
-            className="hidden md:block w-[120px] h-[140px] object-contain shrink-0"
-          />
+          <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="جوطية Jibaw" className="hidden md:block w-[120px] h-[140px] object-contain mix-blend-lighten shrink-0" />
         </div>
       </section>
-      {/* ===== /JOUTIA JIBAW ===== */}
 
       <section className="rounded-[24px] mt-4 p-3 md:p-8 w-full max-w-full box-border bg-[linear-gradient(180deg,#FFF7ED_0%,#FFFFFF_100%)] border border-orange-100 shadow-sm">
         <h2 className="text-2xl md:text-3xl font-black text-center mb-1">شنو بغيتي اليوم؟ 🤔</h2>
@@ -459,10 +431,11 @@ export default function Home() {
                 <div className="font-black text-[13px] md:text-base leading-tight">{c.name}</div>
                 <div className="text-gray-500 text-[10px] md:text-xs font-bold mt-0.5 leading-tight">{c.desc}</div>
               </div>
-              <span className="hidden md:flex shrink-0 w-7 h-7 bg-[#FF6B00] text-white rounded-full items-center justify-center font-black text-sm shadow-sm">←</span>
+              <span className="hidden md:grid place-items-center shrink-0 w-7 h-7 bg-[#FF6B00] text-white rounded-full shadow-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 12H5" /><path d="M11 18l-6-6 6-6" /></svg>
+              </span>
             </a>
           ))}
-
           <a href="/jutia" className="bg-[linear-gradient(160deg,#123A7A_0%,#061633_100%)] border border-[#123A7A] rounded-[20px] p-2.5 md:p-3.5 flex items-center gap-2 md:gap-3 text-right min-w-0 cursor-pointer shadow-sm transition hover:-translate-y-0.5 hover:shadow-md group">
             <div className="w-11 h-11 md:w-14 md:h-14 shrink-0 bg-white rounded-2xl shadow-sm flex items-center justify-center overflow-hidden transition group-hover:scale-105">
               <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="جوطية" className="w-8 h-8 md:w-11 md:h-11 object-contain" />
@@ -471,7 +444,9 @@ export default function Home() {
               <div className="font-black text-[13px] md:text-base leading-tight text-white">جوطية <span className="text-[#FF7A00]">Jibaw</span></div>
               <div className="text-white/70 text-[10px] md:text-xs font-bold mt-0.5 leading-tight">بيع وشري بثمن مزيان</div>
             </div>
-            <span className="hidden md:flex shrink-0 w-7 h-7 bg-[#FF7A00] text-white rounded-full items-center justify-center font-black text-sm shadow-sm">←</span>
+            <span className="hidden md:grid place-items-center shrink-0 w-7 h-7 bg-[#FF7A00] text-white rounded-full shadow-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 12H5" /><path d="M11 18l-6-6 6-6" /></svg>
+            </span>
           </a>
         </div>
         <a href="/ay-haja" className="block mt-4 text-center bg-white border-2 border-dashed border-[#F97316] py-3.5 rounded-2xl font-black text-[#F97316] break-words cursor-pointer">
@@ -479,7 +454,6 @@ export default function Home() {
         </a>
       </section>
 
-      {/* ===== PRODUITS POPULAIRES ===== */}
       {popular.length > 0 && (
         <section className="rounded-[24px] mt-4 p-4 md:p-8 w-full max-w-full box-border bg-white border border-orange-100 shadow-sm">
           <div className="flex items-center justify-between gap-3 mb-4">
@@ -487,11 +461,14 @@ export default function Home() {
               <h2 className="text-2xl md:text-3xl font-black">الأكثر طلبا 🔥</h2>
               <p className="text-gray-500 font-bold text-sm mt-0.5">من الماكلة ديال بني ملال</p>
             </div>
-            <a href="/makla" className="shrink-0 bg-[#FFF1E0] text-[#FF6B00] font-black text-sm px-4 py-2 rounded-full cursor-pointer">شوف الكل ←</a>
+            <a href="/makla" className="shrink-0 flex items-center gap-1 bg-[#FFF1E0] text-[#FF6B00] font-black text-sm px-4 py-2 rounded-full cursor-pointer">
+              شوف الكل
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 12H5" /><path d="M11 18l-6-6 6-6" /></svg>
+            </a>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
             {popular.map(item => (
-              <div key={item.id} className="bg-[#FFF8F0] rounded-[20px] overflow-hidden border border-orange-100">
+              <div key={item.id} className="bg-[#FFF8F0] rounded-[20px] overflow-hidden border border-orange-100 min-w-0">
                 <a href={`/makla/${item.id}`} className="block">
                   {item.image_url
                     ? <img src={item.image_url} alt={item.name} loading="lazy" className="w-full h-32 md:h-40 object-cover" />
@@ -502,8 +479,10 @@ export default function Home() {
                   <div className="text-gray-500 text-xs font-bold truncate mt-0.5">👤 {item.seller_name || 'Jibaw'} | 📍 {item.city || 'بني ملال'}</div>
                   <div className="flex items-center justify-between mt-2">
                     <div className="text-[#FF6B00] font-black text-lg">{item.price} <span className="text-sm">درهم</span></div>
-                    <button type="button" onClick={() => addToCart(item)} className={`shrink-0 w-9 h-9 rounded-full font-black text-lg flex items-center justify-center cursor-pointer shadow-sm ${addedId === item.id ? 'bg-green-500 text-white' : 'bg-[#FF6B00] text-white'}`}>
-                      {addedId === item.id ? '✓' : '+'}
+                    <button type="button" onClick={() => addToCart(item)} className={`shrink-0 w-9 h-9 rounded-full grid place-items-center cursor-pointer shadow-sm active:scale-90 transition-transform ${addedId === item.id ? 'bg-green-500 text-white' : 'bg-[#FF6B00] text-white'}`}>
+                      {addedId === item.id
+                        ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M20 6L9 17l-5-5" /></svg>
+                        : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" className="block"><path d="M12 5v14" /><path d="M5 12h14" /></svg>}
                     </button>
                   </div>
                 </div>
@@ -513,7 +492,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* ===== KIFACH KHDAM ===== */}
       <section className="rounded-[24px] mt-4 px-4 py-5 md:px-8 md:py-6 w-full max-w-full box-border bg-[linear-gradient(180deg,#0A2A5E_0%,#123A7A_100%)] shadow-sm text-center">
         <h2 className="text-xl md:text-2xl font-black text-white">كيفاش خدام Jibaw؟</h2>
         <p className="text-white/70 font-bold text-sm mt-0.5 mb-4">3 خطوات و حاجتك عندك</p>
@@ -535,7 +513,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== FOOTER ===== */}
       <footer className="rounded-[24px] mt-4 mb-2 p-5 md:p-8 w-full max-w-full box-border bg-[#FFF1E0] border border-orange-100 text-right">
         <div className="grid md:grid-cols-3 gap-5">
           <div>

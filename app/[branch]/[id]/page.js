@@ -21,7 +21,8 @@ export default function ProductPage() {
   const [imgIdx, setImgIdx] = useState(0)
   const [isFav, setIsFav] = useState(false)
   const [qty, setQty] = useState(1)
-  const [added, setAdded] = useState(false)
+  const [showCart, setShowCart] = useState(false)
+  const [cartQty, setCartQty] = useState(0)
   const [avg, setAvg] = useState(0)
   const [count, setCount] = useState(0)
   const [myRating, setMyRating] = useState(0)
@@ -35,6 +36,7 @@ export default function ProductPage() {
   const info = BRANCHES[branch] || { title: branch, emoji: '📦' }
   const showRating = branch !== 'saydaliya'
   const scrollRef = useRef(null)
+  const cartTimerRef = useRef(null)
 
   function goTo(i) {
     const el = scrollRef.current
@@ -83,8 +85,10 @@ export default function ProductPage() {
       : [...cart, { ...item, qty }]
     localStorage.setItem('jibaw_cart', JSON.stringify(next))
     window.dispatchEvent(new Event('cart-updated'))
-    setAdded(true)
-    setTimeout(() => setAdded(false), 3000)
+    setCartQty(next.reduce((s, i) => s + (i.qty || 1), 0))
+    setShowCart(true)
+    if (cartTimerRef.current) clearTimeout(cartTimerRef.current)
+    cartTimerRef.current = setTimeout(() => setShowCart(false), 4000)
   }
 
   async function buyNow(e) {
@@ -162,6 +166,17 @@ export default function ProductPage() {
 
   return (
     <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5 w-full max-w-full box-border">
+      {showCart && (
+        <Link href="/checkout" className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-[#5e5e5e] text-white px-5 py-3 rounded-full font-black shadow-xl whitespace-nowrap">
+          <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 w-auto object-contain" />
+          عرض السلة ({cartQty})
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 12H5" /><path d="M11 18l-6-6 6-6" /></svg>
+          <span onClick={e => { e.preventDefault(); e.stopPropagation(); setShowCart(false); if (cartTimerRef.current) clearTimeout(cartTimerRef.current) }} className="w-6 h-6 rounded-full grid place-items-center cursor-pointer">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" className="block"><path d="M18 6L6 18" /><path d="M6 6l12 12" /></svg>
+          </span>
+        </Link>
+      )}
+
       <Link href={`/${branch}`} className="inline-flex items-center gap-1.5 font-black text-sm text-gray-700 bg-white border border-orange-100 rounded-full px-4 py-2 shadow-sm">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M5 12h14" /><path d="M13 6l6 6-6 6" /></svg>
         رجع ل {info.title}
@@ -244,21 +259,14 @@ export default function ProductPage() {
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="3" strokeLinecap="round" className="block"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
               </button>
             </div>
-            <button type="button" onClick={addToCart} className={`flex-1 min-w-0 h-[52px] flex items-center justify-center gap-2 whitespace-nowrap border-2 font-black text-base md:text-lg rounded-2xl cursor-pointer transition-all duration-150 active:scale-[0.98] ${added ? 'bg-green-500 border-green-500 text-white' : 'bg-white border-[#FF6B00] text-[#FF6B00]'}`}>
-              {added ? 'تزادت ف السلة ✅' : <>زيد ف السلة <span className="text-lg leading-none">🛒</span></>}
+            <button type="button" onClick={addToCart} className="flex-1 min-w-0 h-[52px] flex items-center justify-center gap-2 whitespace-nowrap bg-white border-2 border-[#FF6B00] text-[#FF6B00] font-black text-base md:text-lg rounded-2xl cursor-pointer transition-transform duration-150 active:scale-[0.98]">
+              زيد ف السلة <span className="text-lg leading-none">🛒</span>
             </button>
           </div>
 
           <button type="button" onClick={() => setShowBuy(true)} className="w-full h-[52px] flex items-center justify-center gap-2 whitespace-nowrap bg-[#FF6B00] text-white font-black text-base md:text-lg rounded-2xl cursor-pointer shadow-lg shadow-orange-200 mt-3 transition-transform duration-150 active:scale-[0.98]">
             ⚡ شري دابا - {buyTotal} درهم
           </button>
-
-          {added && (
-            <Link href="/checkout" className="flex items-center justify-center gap-2 h-[52px] mt-3 bg-[#14213D] text-white font-black rounded-2xl">
-              كمّل الطلب
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 12H5" /><path d="M11 18l-6-6 6-6" /></svg>
-            </Link>
-          )}
 
           <p className="text-center text-xs font-bold text-gray-500 mt-3">🛵 التوصيل 10 درهم لباب دارك ف بني ملال - الدفع عند الاستلام</p>
         </div>
