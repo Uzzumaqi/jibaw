@@ -161,13 +161,14 @@ export default function ProductPage() {
   const buyInputCls = "w-full bg-white rounded-2xl px-4 py-3.5 font-bold text-right outline-none shadow-sm placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00]"
 
   return (
-    <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5">
-      <Link href={`/${branch}`} className="inline-flex items-center gap-1 font-black text-sm text-gray-700 bg-white border border-orange-100 rounded-full px-4 py-2 shadow-sm">
-        → رجع ل {info.title}
+    <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5 w-full max-w-full box-border">
+      <Link href={`/${branch}`} className="inline-flex items-center gap-1.5 font-black text-sm text-gray-700 bg-white border border-orange-100 rounded-full px-4 py-2 shadow-sm">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M5 12h14" /><path d="M13 6l6 6-6 6" /></svg>
+        رجع ل {info.title}
       </Link>
 
       <div className="grid md:grid-cols-2 gap-4 mt-4">
-        <div className="bg-white rounded-[24px] overflow-hidden shadow-sm border border-orange-100 self-start">
+        <div className="bg-white rounded-[24px] overflow-hidden shadow-sm border border-orange-100 self-start min-w-0">
           <div className="relative">
             {imgs.length ? (
               <div ref={scrollRef} dir="ltr" onScroll={e => setImgIdx(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
@@ -180,15 +181,19 @@ export default function ProductPage() {
               <div className="flex w-full h-72 md:h-96 items-center justify-center text-8xl bg-[#FFE4C7]">{info.emoji}</div>
             )}
 
-            <button type="button" onClick={toggleFav} className="absolute top-3 left-3 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow cursor-pointer text-lg leading-none">
-              <span className={isFav ? 'text-red-500' : 'text-gray-600'}>{isFav ? '♥' : '♡'}</span>
+            <button type="button" onClick={toggleFav} className="absolute top-3 left-3 w-10 h-10 bg-white rounded-full grid place-items-center shadow cursor-pointer">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill={isFav ? '#EF4444' : 'none'} stroke={isFav ? '#EF4444' : '#4B5563'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
             </button>
 
             {imgs.length > 1 && (
               <>
                 <span className="absolute top-3 right-3 bg-black/50 text-white text-xs font-black px-2.5 py-1 rounded-full">{imgIdx + 1}/{imgs.length}</span>
-                <button type="button" dir="ltr" onClick={() => goTo(Math.max(0, imgIdx - 1))} className="absolute top-1/2 -translate-y-1/2 left-3 w-10 h-10 bg-white rounded-full shadow flex items-center justify-center font-black text-xl cursor-pointer">‹</button>
-                <button type="button" dir="ltr" onClick={() => goTo(Math.min(imgs.length - 1, imgIdx + 1))} className="absolute top-1/2 -translate-y-1/2 right-3 w-10 h-10 bg-white rounded-full shadow flex items-center justify-center font-black text-xl cursor-pointer">›</button>
+                <button type="button" onClick={() => goTo(Math.max(0, imgIdx - 1))} className="hidden md:grid place-items-center absolute top-1/2 -translate-y-1/2 left-3 w-10 h-10 bg-white rounded-full shadow cursor-pointer">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M15 18l-6-6 6-6" /></svg>
+                </button>
+                <button type="button" onClick={() => goTo(Math.min(imgs.length - 1, imgIdx + 1))} className="hidden md:grid place-items-center absolute top-1/2 -translate-y-1/2 right-3 w-10 h-10 bg-white rounded-full shadow cursor-pointer">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M9 18l6-6-6-6" /></svg>
+                </button>
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
                   {imgs.map((_, i) => <span key={i} className={`h-2 rounded-full ${i === imgIdx ? 'w-5 bg-[#FF6B00]' : 'w-2 bg-white/80'}`} />)}
                 </div>
@@ -197,7 +202,7 @@ export default function ProductPage() {
           </div>
 
           {imgs.length > 1 && (
-            <div className="flex gap-2 p-2 bg-white overflow-x-auto">
+            <div className="flex gap-2 p-2 bg-white overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {imgs.map((src, i) => (
                 <button key={i} type="button" onClick={() => goTo(i)} className={`shrink-0 rounded-xl overflow-hidden border-2 cursor-pointer ${i === imgIdx ? 'border-[#FF6B00]' : 'border-transparent opacity-60'}`}>
                   <img src={src} alt="صورة" className="w-16 h-16 object-cover block" />
@@ -207,12 +212,12 @@ export default function ProductPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-[24px] shadow-sm border border-orange-100 p-5 text-right">
-          <h1 className="font-black text-2xl">{item.name}</h1>
+        <div className="bg-white rounded-[24px] shadow-sm border border-orange-100 p-4 md:p-5 text-right min-w-0">
+          <h1 className="font-black text-xl md:text-2xl break-words">{item.name}</h1>
 
           {showRating && (
             <div className="flex items-center gap-2 mt-2">
-              <span dir="ltr" className="flex flex-row text-lg leading-none tracking-tight">
+              <span dir="ltr" className="flex flex-row shrink-0 text-lg leading-none">
                 {[1, 2, 3, 4, 5].map(n => <span key={n} className={count && n <= Math.round(avg) ? 'text-[#FF6B00]' : 'text-gray-300'}>★</span>)}
               </span>
               <span className="text-gray-500 text-sm font-bold">{count ? `${avg.toFixed(1)} (${count} تقييم)` : 'مزال ما كاين تقييم'}</span>
@@ -221,32 +226,37 @@ export default function ProductPage() {
 
           <div className="text-[#FF6B00] font-black text-3xl mt-3">{item.price} <span className="text-lg">درهم</span></div>
 
-          <div className="text-gray-500 font-bold mt-2">
+          <div className="text-gray-500 font-bold mt-2 truncate">
             👤 {item.seller_name || 'JIBAW - جيب او!'} <span className="text-gray-300">|</span> 📍 {item.city || 'بني ملال'}
           </div>
 
           {item.description && (
-            <p className="text-gray-700 font-bold leading-relaxed mt-4 whitespace-pre-line">{item.description}</p>
+            <p className="text-gray-700 font-bold leading-relaxed mt-4 whitespace-pre-line break-words">{item.description}</p>
           )}
 
-          <div className="flex items-center gap-3 mt-6">
-            <div className="flex items-center gap-3 bg-orange-50 rounded-full px-3 py-2">
-              <button type="button" onClick={() => setQty(Math.max(1, qty - 1))} className="w-8 h-8 bg-white rounded-full font-black cursor-pointer shadow-sm">−</button>
+          <div className="flex items-stretch gap-2.5 mt-6">
+            <div className="flex items-center gap-2 bg-orange-50 rounded-2xl px-2 shrink-0">
+              <button type="button" onClick={() => setQty(Math.max(1, qty - 1))} className="w-8 h-8 bg-white rounded-full grid place-items-center font-black cursor-pointer shadow-sm active:scale-90 transition-transform">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="3" strokeLinecap="round" className="block"><path d="M5 12h14" /></svg>
+              </button>
               <span className="font-black w-5 text-center">{qty}</span>
-              <button type="button" onClick={() => setQty(qty + 1)} className="w-8 h-8 bg-white rounded-full font-black cursor-pointer shadow-sm">+</button>
+              <button type="button" onClick={() => setQty(qty + 1)} className="w-8 h-8 bg-white rounded-full grid place-items-center font-black cursor-pointer shadow-sm active:scale-90 transition-transform">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="3" strokeLinecap="round" className="block"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+              </button>
             </div>
-            <button type="button" onClick={addToCart} className="flex-1 bg-white border-2 border-[#FF6B00] text-[#FF6B00] font-black text-lg py-3 rounded-2xl cursor-pointer">
-              {added ? 'تزادت ف السلة ✅' : 'زيد ف السلة 🛒'}
+            <button type="button" onClick={addToCart} className={`flex-1 min-w-0 h-[52px] flex items-center justify-center gap-2 whitespace-nowrap border-2 font-black text-base md:text-lg rounded-2xl cursor-pointer transition-all duration-150 active:scale-[0.98] ${added ? 'bg-green-500 border-green-500 text-white' : 'bg-white border-[#FF6B00] text-[#FF6B00]'}`}>
+              {added ? 'تزادت ف السلة ✅' : <>زيد ف السلة <span className="text-lg leading-none">🛒</span></>}
             </button>
           </div>
 
-          <button type="button" onClick={() => setShowBuy(true)} className="w-full bg-[#FF6B00] text-white font-black text-lg py-3.5 rounded-2xl cursor-pointer shadow-lg shadow-orange-200 mt-3">
+          <button type="button" onClick={() => setShowBuy(true)} className="w-full h-[52px] flex items-center justify-center gap-2 whitespace-nowrap bg-[#FF6B00] text-white font-black text-base md:text-lg rounded-2xl cursor-pointer shadow-lg shadow-orange-200 mt-3 transition-transform duration-150 active:scale-[0.98]">
             ⚡ شري دابا - {buyTotal} درهم
           </button>
 
           {added && (
-            <Link href="/checkout" className="block text-center mt-3 bg-[#14213D] text-white font-black py-3.5 rounded-2xl">
-              كمّل الطلب →
+            <Link href="/checkout" className="flex items-center justify-center gap-2 h-[52px] mt-3 bg-[#14213D] text-white font-black rounded-2xl">
+              كمّل الطلب
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 12H5" /><path d="M11 18l-6-6 6-6" /></svg>
             </Link>
           )}
 
@@ -255,7 +265,7 @@ export default function ProductPage() {
       </div>
 
       {showRating && (
-        <div className="bg-white rounded-[24px] shadow-sm border border-orange-100 p-5 mt-4 text-right">
+        <div className="bg-white rounded-[24px] shadow-sm border border-orange-100 p-4 md:p-5 mt-4 text-right">
           <h2 className="font-black text-lg">قيّم هاد الحاجة ⭐</h2>
           {ratingDone ? (
             <p className="font-black text-green-600 mt-2">شكرا! التقييم ديالك تسجل ✅</p>
@@ -270,7 +280,7 @@ export default function ProductPage() {
               <div className="flex gap-2 mt-3">
                 <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="الكود - مثلا: JIBAW-1234"
                   className="flex-1 min-w-0 bg-orange-50 rounded-2xl px-4 py-3 font-black text-center outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00]" />
-                <button type="button" onClick={submitRating} className="bg-[#FF6B00] text-white font-black px-6 rounded-2xl cursor-pointer">صيفط</button>
+                <button type="button" onClick={submitRating} className="shrink-0 bg-[#FF6B00] text-white font-black px-5 md:px-6 rounded-2xl cursor-pointer active:scale-[0.98] transition-transform">صيفط</button>
               </div>
               {ratingMsg && <p className="text-red-500 font-bold text-sm mt-2">{ratingMsg}</p>}
             </>
@@ -283,7 +293,9 @@ export default function ProductPage() {
           <div className="bg-[linear-gradient(180deg,#FFF7ED_0%,#FFE8D2_100%)] rounded-t-[28px] md:rounded-[28px] w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="max-h-[94vh] overflow-y-auto p-5 m-1.5 [direction:ltr] [&>*]:[direction:rtl] [scrollbar-width:thin] [scrollbar-color:#FF6B00_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[#FF6B00] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
               <div className="relative text-center">
-                <button type="button" onClick={() => setShowBuy(false)} className="absolute left-0 top-0 w-9 h-9 bg-white rounded-full font-black text-gray-500 cursor-pointer shadow-sm">✕</button>
+                <button type="button" onClick={() => setShowBuy(false)} className="absolute left-0 top-0 w-9 h-9 bg-white rounded-full grid place-items-center font-black text-gray-500 cursor-pointer shadow-sm">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="block"><path d="M18 6L6 18" /><path d="M6 6l12 12" /></svg>
+                </button>
                 <h2 className="font-black text-2xl text-[#14213D]">⚡ شري دابا</h2>
                 <p className="font-bold text-gray-600 mt-1">عمّر المعلومات و حنا نعيطو ليك للتأكيد</p>
               </div>
@@ -313,7 +325,7 @@ export default function ProductPage() {
                 </div>
 
                 {buyMsg && <p className="text-red-500 font-bold text-sm">{buyMsg}</p>}
-                <button disabled={buying} className="w-full bg-[#FF6B00] text-white py-4 rounded-2xl font-black text-lg cursor-pointer shadow-lg">
+                <button disabled={buying} className="w-full bg-[#FF6B00] text-white py-4 rounded-2xl font-black text-lg cursor-pointer shadow-lg active:scale-[0.98] transition-transform">
                   {buying ? 'جارٍ الإرسال... ⏳' : `أكّد الطلب - ${buyTotal} درهم`}
                 </button>
               </form>

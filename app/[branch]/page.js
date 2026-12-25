@@ -162,18 +162,16 @@ export default function BranchPage() {
   const inputCls = "w-full bg-white rounded-2xl px-4 py-3.5 font-bold text-right outline-none shadow-sm placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00]"
 
   return (
-    <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5">
+    <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5 w-full max-w-full box-border">
       {cart.length > 0 && showCart && (
         <Link href="/checkout" className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-[#5e5e5e] text-white px-5 py-3 rounded-full font-black shadow-xl whitespace-nowrap">
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 w-auto object-contain" />
           عرض السلة ({totalQty}) →
-          <span onClick={e => { e.preventDefault(); e.stopPropagation(); setShowCart(false); if (timerRef.current) clearTimeout(timerRef.current) }} className="w-6 h-6 rounded-full flex items-center justify-center text-xs cursor-pointer">✕</span>
+          <span onClick={e => { e.preventDefault(); e.stopPropagation(); setShowCart(false); if (timerRef.current) clearTimeout(timerRef.current) }} className="w-6 h-6 rounded-full grid place-items-center text-xs cursor-pointer">✕</span>
         </Link>
       )}
 
       <div className="bg-[linear-gradient(180deg,#0A2A5E_0%,#123A7A_100%)] rounded-[26px] text-center px-4 py-6 shadow-sm">
-        {/* <div className="text-5xl">{info.emoji}</div> */}
-        {/* <h1 className="text-white font-black text-2xl mt-1">{info.title}</h1> */}
         <p className="text-white/90 font-bold mt-1 text-sm md:text-base">{info.sub}</p>
       </div>
 
@@ -189,7 +187,7 @@ export default function BranchPage() {
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={`قلب في ${info.title}...`} className="flex-1 min-w-0 outline-none font-bold text-sm placeholder:text-gray-400" />
       </div>
 
-      <div className="flex gap-1.5 mt-3 overflow-x-auto pb-1">
+      <div className="flex gap-1.5 mt-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button type="button" onClick={() => { setSelectedCat('all'); setFavOnly(false) }} className={`shrink-0 px-3 py-1.5 md:px-4 md:py-2 rounded-full font-black text-xs md:text-sm cursor-pointer shadow-sm ${selectedCat === 'all' && !favOnly ? 'bg-[#FF6B00] text-white' : 'bg-white text-gray-800 border border-orange-100'}`}>
           الكل ({items.length})
         </button>
@@ -199,7 +197,8 @@ export default function BranchPage() {
           </button>
         ))}
         <button type="button" onClick={() => setFavOnly(!favOnly)} className={`shrink-0 flex items-center gap-1 px-3 py-1.5 md:px-4 md:py-2 rounded-full font-black text-xs md:text-sm cursor-pointer shadow-sm ${favOnly ? 'bg-red-500 text-white' : 'bg-white text-gray-800 border border-orange-100'}`}>
-          المفضلة <span>{favOnly ? '♥' : '♡'}</span>
+          المفضلة
+          <svg width="14" height="14" viewBox="0 0 24 24" fill={favOnly ? 'white' : 'none'} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
           {favs.length > 0 && <span className={`text-[11px] px-1.5 rounded-full ${favOnly ? 'bg-white text-red-500' : 'bg-red-100 text-red-500'}`}>{favs.length}</span>}
         </button>
       </div>
@@ -209,64 +208,64 @@ export default function BranchPage() {
         <div className="bg-white rounded-2xl p-8 text-center mt-4 border border-orange-100">
           <div className="text-5xl">{info.emoji}</div>
           <p className="font-black mt-2">{favOnly ? 'ما درتي قلب لحتى حاجة' : 'ما كاين حتى حاجة هنا دابا'}</p>
-          <p className="text-gray-500 text-sm font-bold">{favOnly ? 'برك على ♡ فوق أي حاجة عجباتك و غادي تبان ليك هنا' : 'كون نتا لول لي يبيع حاجتو'}</p>
+          <p className="text-gray-500 text-sm font-bold">{favOnly ? 'برك على القلب فوق أي حاجة عجباتك و غادي تبان ليك هنا' : 'كون نتا لول لي يبيع حاجتو'}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4 mt-4">
           {filtered.map(item => {
             const imgs = Array.isArray(item.images) && item.images.length ? item.images : (item.image_url ? [item.image_url] : [])
             const idx = imgIdx[item.id] || 0
             const isFav = favs.includes(item.id)
             const r = ratingsMap[item.id]
             return (
-              <div key={item.id} className="bg-white rounded-[20px] overflow-hidden shadow-sm border border-orange-100">
+              <div key={item.id} className="bg-white rounded-[20px] overflow-hidden shadow-sm border border-orange-100 min-w-0">
                 <div className="relative">
                   {imgs.length ? (
                     <div dir="ltr" onScroll={e => setImgIdx(prev => ({ ...prev, [item.id]: Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth) }))}
                       className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {imgs.map((src, i) => (
                         <Link key={i} href={`/${branch}/${item.id}`} className="block w-full min-w-full snap-center">
-                          <img src={src} alt={item.name} loading="lazy" draggable={false} className="w-full h-36 md:h-44 object-cover select-none" />
+                          <img src={src} alt={item.name} loading="lazy" draggable={false} className="w-full h-32 md:h-44 object-cover select-none" />
                         </Link>
                       ))}
                     </div>
                   ) : (
-                    <Link href={`/${branch}/${item.id}`} className="flex w-full h-36 md:h-44 items-center justify-center text-6xl bg-[#FFE4C7]">{info.emoji}</Link>
+                    <Link href={`/${branch}/${item.id}`} className="flex w-full h-32 md:h-44 items-center justify-center text-6xl bg-[#FFE4C7]">{info.emoji}</Link>
                   )}
 
-                  <button type="button" onClick={() => toggleFav(item.id)} className="absolute top-2 left-2 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow cursor-pointer text-base leading-none">
-                    <span className={isFav ? 'text-red-500' : 'text-gray-600'}>{isFav ? '♥' : '♡'}</span>
+                  <button type="button" onClick={() => toggleFav(item.id)} className="absolute top-2 left-2 w-8 h-8 bg-white rounded-full grid place-items-center shadow cursor-pointer">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill={isFav ? '#EF4444' : 'none'} stroke={isFav ? '#EF4444' : '#4B5563'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
                   </button>
 
                   {imgs.length > 1 && (
                     <>
                       <span className="absolute top-2 right-2 bg-black/50 text-white text-[11px] font-black px-2 py-0.5 rounded-full">{idx + 1}/{imgs.length}</span>
-                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+                      <div className="absolute bottom-2 left-2 flex gap-1">
                         {imgs.map((_, i) => <span key={i} className={`h-1.5 rounded-full ${i === idx ? 'w-4 bg-[#FF6B00]' : 'w-1.5 bg-white/80'}`} />)}
                       </div>
                     </>
                   )}
                 </div>
 
-                <div className="p-3 text-right">
+                <div className="p-2.5 md:p-3 text-right">
                   <Link href={`/${branch}/${item.id}`} className="block">
-                    <div className="font-black text-[15px] truncate">{item.name}</div>
-                    <div className="text-gray-500 text-xs font-bold mt-0.5 truncate">
+                    <div className="font-black text-sm md:text-[15px] truncate">{item.name}</div>
+                    <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5 truncate">
                       👤 {item.seller_name || 'Jibaw'} <span className="text-gray-300">|</span> 📍 {item.city || 'بني ملال'}
                     </div>
                     {showRating && (
-                      <div className="flex items-center gap-1.5 mt-1">
-                        <span dir="ltr" className="flex flex-row text-[13px] leading-none tracking-tight">
+                      <div className="flex items-center gap-1 mt-1 min-w-0">
+                        <span dir="ltr" className="flex flex-row shrink-0 text-[12px] leading-none">
                           {[1, 2, 3, 4, 5].map(n => <span key={n} className={r && n <= Math.round(r.avg) ? 'text-[#FF6B00]' : 'text-gray-300'}>★</span>)}
                         </span>
-                        <span className="text-gray-500 text-[11px] font-bold">{r ? `${r.avg.toFixed(1)} (${r.count})` : 'مزال ما كاين تقييم'}</span>
+                        <span className="text-gray-500 text-[10px] md:text-[11px] font-bold truncate">{r ? `${r.avg.toFixed(1)} (${r.count})` : 'مزال ما كاين تقييم'}</span>
                       </div>
                     )}
                   </Link>
                   <div className="flex items-center justify-between mt-1.5">
-                    <div className="text-[#FF6B00] font-black text-lg">{item.price} <span className="text-sm">درهم</span></div>
-                    <button type="button" onClick={() => addToCart(item)} className="cursor-pointer shrink-0">
-                      <img src="/plus.png" alt="أضف" className="w-8 h-8 object-contain block" />
+                    <div className="text-[#FF6B00] font-black text-base md:text-lg">{item.price} <span className="text-xs md:text-sm">درهم</span></div>
+                    <button type="button" onClick={() => addToCart(item)} className="cursor-pointer shrink-0 active:scale-90 transition-transform">
+                      <img src="/plus.png" alt="أضف" className="w-7 h-7 md:w-8 md:h-8 object-contain block" />
                     </button>
                   </div>
                 </div>
@@ -279,19 +278,19 @@ export default function BranchPage() {
       <div className={`grid gap-3 mt-6 ${showSell ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {showSell && (
           <button type="button" onClick={() => { setShowForm(true); setDone(false); setForm(f => ({ ...f, category: formCats[0] || '' })) }}
-            className="bg-[#FF6B00] rounded-[24px] p-4 text-center text-white cursor-pointer shadow-lg shadow-orange-200">
+            className="bg-[#FF6B00] rounded-[24px] p-4 text-center text-white cursor-pointer shadow-lg shadow-orange-200 min-w-0">
             <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="w-10 h-10 object-contain mx-auto" />
-            <div className="font-black text-lg mt-1">{info.sell}</div>
+            <div className="font-black text-base md:text-lg mt-1">{info.sell}</div>
             <div className="text-white/85 font-bold text-xs mt-0.5">حط حاجتك وحنا نتكلفو بالتوصيل</div>
             <span className="inline-block mt-3 bg-white text-[#FF6B00] font-black text-sm px-5 py-2 rounded-full">بيع دابا</span>
           </button>
         )}
 
-        <Link href="/ay-haja" className="bg-[#FFF7ED] border-2 border-dashed border-[#F97316] rounded-[24px] p-4 text-center block">
+        <Link href="/ay-haja" className="bg-[#FFF7ED] border-2 border-dashed border-[#F97316] rounded-[24px] p-4 text-center block min-w-0">
           <div className="text-4xl">🤔</div>
-          <div className="font-black text-lg mt-1">ما لقيتيش داكشي اللي بغيتي؟</div>
+          <div className="font-black text-base md:text-lg mt-1">ما لقيتيش داكشي اللي بغيتي؟</div>
           <div className="text-gray-500 font-bold text-xs mt-0.5">كتبو لينا ف أي حاجة ونجيبوه ليك لباب دارك</div>
-          <span className="inline-block mt-3 bg-[#F97316] text-white font-black text-sm px-5 py-2 rounded-full">كتب لينا ف أي حاجة ✍️</span>
+          <span className="inline-block mt-3 bg-[#F97316] text-white font-black text-sm px-4 md:px-5 py-2 rounded-full">كتب لينا ف أي حاجة ✍️</span>
         </Link>
       </div>
 
