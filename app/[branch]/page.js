@@ -203,7 +203,7 @@ export default function BranchPage() {
         </button>
       </div>
 
-      {loading ? <p className="text-center text-[#14213D] font-black py-10">كانقلبو...</p>
+      {loading ? <p className="text-center text-[#14213D] font-black py-10">جارِ البحث...</p>
       : filtered.length === 0 ? (
         <div className="bg-white rounded-2xl p-8 text-center mt-4 border border-orange-100">
           <div className="text-5xl">{info.emoji}</div>

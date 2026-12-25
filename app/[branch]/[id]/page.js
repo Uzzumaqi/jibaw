@@ -17,6 +17,7 @@ const BRANCHES = {
 export default function ProductPage() {
   const { branch, id } = useParams()
   const [item, setItem] = useState(null)
+  const [similar, setSimilar] = useState([])
   const [loading, setLoading] = useState(true)
   const [imgIdx, setImgIdx] = useState(0)
   const [isFav, setIsFav] = useState(false)
@@ -36,6 +37,7 @@ export default function ProductPage() {
   const info = BRANCHES[branch] || { title: branch, emoji: '📦' }
   const showRating = branch !== 'saydaliya'
   const scrollRef = useRef(null)
+  const similarRef = useRef(null)
   const cartTimerRef = useRef(null)
 
   function goTo(i) {
@@ -43,17 +45,46 @@ export default function ProductPage() {
     if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
   }
 
+  function scrollSimilar(dir) {
+    similarRef.current?.scrollBy({ left: dir, behavior: 'smooth' })
+  }
+
   useEffect(() => { load() }, [branch, id])
 
   async function load() {
     const { data } = await supabase.from('menu_items').select('*').eq('id', id).eq('branch', branch).single()
     setItem(data || null)
+    if (data) loadSimilar(data)
     try {
       const favs = JSON.parse(localStorage.getItem('jibaw_favs_' + branch) || '[]')
       setIsFav(favs.includes(Number(id)))
     } catch {}
     await loadRatings()
     setLoading(false)
+  }
+
+  async function loadSimilar(current) {
+    let query = supabase.from('menu_items').select('*')
+      .eq('branch', branch)
+      .eq('is_available', true)
+      .neq('id', current.id)
+    if (current.category) query = query.eq('category', current.category)
+    const { data } = await query.limit(8)
+
+    if (data && data.length >= 4) {
+      setSimilar(data)
+      return
+    }
+
+    const { data: fallback } = await supabase.from('menu_items').select('*')
+      .eq('branch', branch)
+      .eq('is_available', true)
+      .neq('id', current.id)
+      .limit(8)
+
+    const merged = [...(data || []), ...(fallback || [])]
+      .filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i)
+    setSimilar(merged.slice(0, 8))
   }
 
   async function loadRatings() {
@@ -150,7 +181,7 @@ export default function ProductPage() {
     loadRatings()
   }
 
-  if (loading) return <p className="text-center font-black py-16">كانقلبو...</p>
+  if (loading) return <p className="text-center font-black py-16">جارِ البحث...</p>
 
   if (!item) return (
     <div className="text-center py-16 px-4">
@@ -235,7 +266,7 @@ export default function ProductPage() {
               <span dir="ltr" className="flex flex-row shrink-0 text-lg leading-none">
                 {[1, 2, 3, 4, 5].map(n => <span key={n} className={count && n <= Math.round(avg) ? 'text-[#FF6B00]' : 'text-gray-300'}>★</span>)}
               </span>
-              <span className="text-gray-500 text-sm font-bold">{count ? `${avg.toFixed(1)} (${count} تقييم)` : 'مزال ما كاين تقييم'}</span>
+              <span className="text-gray-500 text-sm font-bold">{count ? `${avg.toFixed(1)} (${count} تقييم)` : ' لا يوجد تقييم'}</span>
             </div>
           )}
 
@@ -272,9 +303,39 @@ export default function ProductPage() {
         </div>
       </div>
 
+      {similar.length > 0 && (
+        <section className="mt-4 text-right">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="font-black text-lg md:text-xl">شوف حتى هادو 👇</h2>
+            <div className="hidden md:flex gap-2">
+              <button type="button" onClick={() => scrollSimilar(400)} className="w-9 h-9 bg-white border border-orange-100 rounded-full grid place-items-center shadow-sm cursor-pointer hover:bg-orange-50">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M9 18l6-6-6-6" /></svg>
+              </button>
+              <button type="button" onClick={() => scrollSimilar(-400)} className="w-9 h-9 bg-white border border-orange-100 rounded-full grid place-items-center shadow-sm cursor-pointer hover:bg-orange-50">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M15 18l-6-6 6-6" /></svg>
+              </button>
+            </div>
+          </div>
+          <div ref={similarRef} className="flex gap-2.5 mt-3 overflow-x-auto pb-1 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {similar.map(p => (
+              <Link key={p.id} href={`/${branch}/${p.id}`} className="shrink-0 w-[148px] md:w-[180px] snap-start bg-white rounded-[20px] overflow-hidden border border-orange-100 shadow-sm">
+                {p.image_url
+                  ? <img src={p.image_url} alt={p.name} loading="lazy" decoding="async" className="w-full h-28 md:h-36 object-cover" />
+                  : <div className="w-full h-28 md:h-36 bg-[#FFE4C7] flex items-center justify-center text-5xl">{info.emoji}</div>}
+                <div className="p-2.5">
+                  <div className="font-black text-sm truncate">{p.name}</div>
+                  <div className="text-gray-500 text-[11px] font-bold truncate mt-0.5">👤 {p.seller_name || 'Jibaw'} | 📍 {p.city || 'بني ملال'}</div>
+                  <div className="text-[#FF6B00] font-black mt-1">{p.price} <span className="text-xs">درهم</span></div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {showRating && (
         <div className="bg-white rounded-[24px] shadow-sm border border-orange-100 p-4 md:p-5 mt-4 text-right">
-          <h2 className="font-black text-lg">قيّم هاد الحاجة ⭐</h2>
+          <h2 className="font-black text-lg">أضف تقييماً ⭐</h2>
           {ratingDone ? (
             <p className="font-black text-green-600 mt-2">شكرا! التقييم ديالك تسجل ✅</p>
           ) : (

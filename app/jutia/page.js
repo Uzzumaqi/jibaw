@@ -169,7 +169,7 @@ export default function JutiaPage() {
         </button>
       </div>
 
-      {loading ? <p className="text-center text-[#14213D] font-black py-10">كانقلبو...</p>
+      {loading ? <p className="text-center text-[#14213D] font-black py-10">جارِ البحث...</p>
       : filtered.length === 0 ? (
         <div className="bg-white rounded-2xl p-8 text-center mt-4 border border-orange-100">
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="جوطية" className="w-20 h-20 object-contain mx-auto" />

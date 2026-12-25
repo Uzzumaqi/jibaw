@@ -347,7 +347,7 @@ export default function Home() {
 
         <div className="relative rounded-2xl overflow-hidden h-[280px] md:h-[360px] bg-orange-200 min-w-0 w-full max-w-full">
           {SLIDES.map((s, i) => (
-            <img key={s.img} src={s.img} alt={s.label} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${i === slide ? 'opacity-100' : 'opacity-0'}`} />
+            <img key={s.img} src={s.img} alt={s.label} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${i === slide ? 'opacity-100' : 'opacity-0'}`} />
           ))}
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_50%,rgba(0,0,0,0.45)_100%)] pointer-events-none" />
           <div className="absolute top-3 left-3 bg-white/95 rounded-full pl-3 pr-2 py-1.5 flex items-center gap-2 shadow-lg">
@@ -399,14 +399,14 @@ export default function Home() {
                 </a>
               </div>
             </div>
-            <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="جوطية Jibaw" className="w-[92px] h-[92px] md:hidden object-contain mix-blend-lighten shrink-0" />
+            <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="جوطية Jibaw" loading="lazy" decoding="async" className="w-[92px] h-[92px] md:hidden object-contain mix-blend-lighten shrink-0" />
           </div>
 
           <div dir="ltr" className="relative overflow-hidden mt-4 md:mt-0 md:flex-1 md:min-w-0 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
             <div className="jutia-track flex gap-2.5 md:gap-3 w-max">
               {jutiaLoop.map((p, i) => (
                 <a key={p.id + '-' + i} href={String(p.id).startsWith('demo') ? '/jutia' : `/jutia/${p.id}`} className="bg-white rounded-[18px] p-1.5 pb-2.5 text-center cursor-pointer w-[104px] md:w-[170px] shrink-0 block overflow-hidden">
-                  <img src={p.image_url || p.img} alt={p.title} loading="lazy" draggable={false} className="w-full h-24 md:h-[180px] object-cover rounded-[14px] select-none" />
+                  <img src={p.image_url || p.img} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-24 md:h-[180px] object-cover rounded-[14px] select-none" />
                   <div className="text-[#111827] text-[12px] font-bold mt-2 truncate">{p.title}</div>
                   <div className="text-[#FF7A00] text-[13px] font-black whitespace-nowrap">{p.price} درهم</div>
                 </a>
@@ -414,7 +414,7 @@ export default function Home() {
             </div>
           </div>
 
-          <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="جوطية Jibaw" className="hidden md:block w-[120px] h-[140px] object-contain mix-blend-lighten shrink-0" />
+          <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="جوطية Jibaw" loading="lazy" decoding="async" className="hidden md:block w-[120px] h-[140px] object-contain mix-blend-lighten shrink-0" />
         </div>
       </section>
 
@@ -425,7 +425,7 @@ export default function Home() {
           {cats.map((c) => (
             <a key={c.name} href={c.link} className={`${c.bg} border ${c.border} rounded-[20px] p-2.5 md:p-3.5 flex items-center gap-2 md:gap-3 text-right min-w-0 cursor-pointer shadow-sm transition hover:-translate-y-0.5 hover:shadow-md group`}>
               <div className="w-11 h-11 md:w-14 md:h-14 shrink-0 bg-white rounded-2xl shadow-sm flex items-center justify-center overflow-hidden transition group-hover:scale-105">
-                <img src={c.icon} alt={c.name} className="w-8 h-8 md:w-11 md:h-11 object-contain" />
+                <img src={c.icon} alt={c.name} loading="lazy" decoding="async" className="w-8 h-8 md:w-11 md:h-11 object-contain" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-black text-[13px] md:text-base leading-tight">{c.name}</div>
@@ -438,7 +438,7 @@ export default function Home() {
           ))}
           <a href="/jutia" className="bg-[linear-gradient(160deg,#123A7A_0%,#061633_100%)] border border-[#123A7A] rounded-[20px] p-2.5 md:p-3.5 flex items-center gap-2 md:gap-3 text-right min-w-0 cursor-pointer shadow-sm transition hover:-translate-y-0.5 hover:shadow-md group">
             <div className="w-11 h-11 md:w-14 md:h-14 shrink-0 bg-white rounded-2xl shadow-sm flex items-center justify-center overflow-hidden transition group-hover:scale-105">
-              <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="جوطية" className="w-8 h-8 md:w-11 md:h-11 object-contain" />
+              <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="جوطية" loading="lazy" decoding="async" className="w-8 h-8 md:w-11 md:h-11 object-contain" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-black text-[13px] md:text-base leading-tight text-white">جوطية <span className="text-[#FF7A00]">Jibaw</span></div>
@@ -471,7 +471,7 @@ export default function Home() {
               <div key={item.id} className="bg-[#FFF8F0] rounded-[20px] overflow-hidden border border-orange-100 min-w-0">
                 <a href={`/makla/${item.id}`} className="block">
                   {item.image_url
-                    ? <img src={item.image_url} alt={item.name} loading="lazy" className="w-full h-32 md:h-40 object-cover" />
+                    ? <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" className="w-full h-32 md:h-40 object-cover" />
                     : <div className="w-full h-32 md:h-40 bg-[#FFE4C7] flex items-center justify-center text-5xl">🍲</div>}
                 </a>
                 <div className="p-3 text-right">

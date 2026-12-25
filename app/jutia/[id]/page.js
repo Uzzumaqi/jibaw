@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 
 const DEMO = [
@@ -24,6 +25,7 @@ export default function JutiaProductPage() {
   const { id } = useParams()
   const router = useRouter()
   const [item, setItem] = useState(null)
+  const [similar, setSimilar] = useState([])
   const [loading, setLoading] = useState(true)
   const [active, setActive] = useState(0)
   const [isFav, setIsFav] = useState(false)
@@ -36,20 +38,29 @@ export default function JutiaProductPage() {
   const [codeError, setCodeError] = useState('')
   const [sendingRating, setSendingRating] = useState(false)
   const galleryRef = useRef(null)
+  const similarRef = useRef(null)
 
   function goTo(i) {
     setActive(i)
     galleryRef.current?.scrollTo({ left: i * galleryRef.current.clientWidth, behavior: 'smooth' })
   }
 
+  function scrollSimilar(dir) {
+    similarRef.current?.scrollBy({ left: dir, behavior: 'smooth' })
+  }
+
   useEffect(() => {
     async function load() {
       const demo = DEMO.find(d => d.id === id)
-      if (demo) { setItem(demo); setLoading(false) }
-      else {
+      if (demo) {
+        setItem(demo)
+        setSimilar(DEMO.filter(d => d.id !== id))
+        setLoading(false)
+      } else {
         const { data } = await supabase.from('jutia_items').select('*').eq('id', id).single()
         setItem(data)
         setLoading(false)
+        if (data) loadSimilar(data)
         const { data: ratings } = await supabase.from('jutia_ratings').select('rating').eq('item_id', id).eq('status', 'approved')
         if (ratings && ratings.length) {
           setRatingCount(ratings.length)
@@ -63,6 +74,29 @@ export default function JutiaProductPage() {
     }
     load()
   }, [id])
+
+  async function loadSimilar(current) {
+    let query = supabase.from('jutia_items').select('*')
+      .eq('status', 'approved')
+      .neq('id', current.id)
+    if (current.category) query = query.eq('category', current.category)
+    const { data } = await query.order('created_at', { ascending: false }).limit(8)
+
+    if (data && data.length >= 4) {
+      setSimilar(data)
+      return
+    }
+
+    const { data: fallback } = await supabase.from('jutia_items').select('*')
+      .eq('status', 'approved')
+      .neq('id', current.id)
+      .order('created_at', { ascending: false })
+      .limit(8)
+
+    const merged = [...(data || []), ...(fallback || [])]
+      .filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i)
+    setSimilar(merged.slice(0, 8))
+  }
 
   async function submitRating() {
     if (!selected || myRating || sendingRating) return
@@ -97,7 +131,7 @@ export default function JutiaProductPage() {
     else { await navigator.clipboard.writeText(data.url); alert('تكوبيا الرابط ✅') }
   }
 
-  if (loading) return <p className="text-center font-black py-16">كانقلبو...</p>
+  if (loading) return <p className="text-center font-black py-16">جارِ البحث...</p>
   if (!item) return (
     <div className="text-center py-16">
       <p className="font-black text-xl">هاد الحاجة ما بقاتش كاينة</p>
@@ -184,14 +218,14 @@ export default function JutiaProductPage() {
                 ))}
               </div>
               <div className="text-gray-500 font-bold text-[11px] md:text-xs leading-tight">
-                {myRating ? `✅ شكرا! ${avg.toFixed(1)} (${ratingCount})` : ratingCount ? `تقييم لي شراو: ${avg.toFixed(1)} (${ratingCount})` : 'قيّم إلا شريتي'}
+                {myRating ? `✅ شكرا! ${avg.toFixed(1)} (${ratingCount})` : ratingCount ? `تقييم لي شراو: ${avg.toFixed(1)} (${ratingCount})` : 'رجاء أضف تقييم إذا اشتريت'}
               </div>
             </div>
           </div>
 
           {selected > 0 && !myRating && (
             <div className="bg-white md:bg-orange-50/60 rounded-3xl p-3.5 mt-2.5 shadow-sm md:shadow-none">
-              <p className="font-black text-sm text-[#14213D]">قيّمتي بـ {selected} {selected === 1 ? 'نجمة' : 'نجوم'} ⭐</p>
+              <p className="font-black text-sm text-[#14213D]">لقد أضفت تقييماً من {selected} {selected === 1 ? 'نجمة' : 'نجوم'} ⭐</p>
               <p className="text-gray-500 font-bold text-xs mt-0.5">دخل كود التقييم لي عطيناك ملي شريتي هاد الحاجة</p>
               <div className="flex gap-2 mt-2.5">
                 <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="JIBAW-0000" dir="ltr" className="flex-1 min-w-0 bg-white border border-orange-200 rounded-2xl px-3.5 py-2.5 font-black text-left outline-none placeholder:text-gray-300 focus:ring-2 focus:ring-[#FF6B00]" />
@@ -222,6 +256,34 @@ export default function JutiaProductPage() {
           </a>
         </div>
       </div>
+
+      {similar.length > 0 && (
+        <section className="max-w-4xl mx-auto mt-5 text-right">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="font-black text-lg md:text-xl text-[#14213D]">شوف حتى هادو 👇</h2>
+            <div className="hidden md:flex gap-2">
+              <button type="button" onClick={() => scrollSimilar(400)} className="w-9 h-9 bg-white border border-orange-100 rounded-full grid place-items-center shadow-sm cursor-pointer hover:bg-orange-50">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M9 18l6-6-6-6" /></svg>
+              </button>
+              <button type="button" onClick={() => scrollSimilar(-400)} className="w-9 h-9 bg-white border border-orange-100 rounded-full grid place-items-center shadow-sm cursor-pointer hover:bg-orange-50">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M15 18l-6-6 6-6" /></svg>
+              </button>
+            </div>
+          </div>
+          <div ref={similarRef} className="flex gap-2.5 mt-3 overflow-x-auto pb-1 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {similar.map(p => (
+              <Link key={p.id} href={`/jutia/${p.id}`} className="shrink-0 w-[148px] md:w-[180px] snap-start bg-white rounded-[20px] overflow-hidden border border-orange-100 shadow-sm">
+                <img src={p.image_url || p.img} alt={p.title} loading="lazy" decoding="async" className="w-full h-28 md:h-36 object-cover" />
+                <div className="p-2.5">
+                  <div className="font-black text-sm truncate">{p.title}</div>
+                  <div className="text-gray-500 text-[11px] font-bold truncate mt-0.5">👤 {p.seller_name || 'بائع'} | 📍 {p.city || 'بني ملال'}</div>
+                  <div className="text-[#FF6B00] font-black mt-1">{p.price} <span className="text-xs">درهم</span></div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }
