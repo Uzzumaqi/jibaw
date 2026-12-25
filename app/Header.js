@@ -7,10 +7,15 @@ import LocationSelector from './LocationSelector'
 export default function Header() {
   const [compact, setCompact] = useState(false)
   const lastY = useRef(0)
+  const lockUntil = useRef(0)
 
   useEffect(() => {
     function onScroll() {
       const y = window.scrollY
+      if (Date.now() < lockUntil.current) {
+        lastY.current = y
+        return
+      }
       if (y > 120 && y > lastY.current + 5) setCompact(true)
       else if (y < lastY.current - 5 || y < 80) setCompact(false)
       lastY.current = y
@@ -19,11 +24,16 @@ export default function Header() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  function expand() {
+    lockUntil.current = Date.now() + 800
+    setCompact(false)
+  }
+
   return (
     <header className="sticky top-3 z-50 px-3 md:px-6 overflow-visible">
       <div className={`ml-auto bg-white rounded-[24px] shadow-sm border border-orange-100 px-3 md:px-5 py-2.5 overflow-visible transition-[max-width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${compact ? 'max-w-[104px]' : 'max-w-[1240px]'}`}>
         <div className="flex items-center gap-2 md:gap-3 overflow-visible">
-          <a href="/" onClick={e => { if (compact) { e.preventDefault(); setCompact(false) } }} className="shrink-0 cursor-pointer">
+          <a href="/" onClick={e => { if (compact) { e.preventDefault(); expand() } }} className="shrink-0 cursor-pointer">
             <img src="/logo.jpeg" alt="Jibaw" className={`w-auto object-contain mix-blend-multiply transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${compact ? 'h-9' : 'h-11 md:h-14'}`} />
           </a>
 
