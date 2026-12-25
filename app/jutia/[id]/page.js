@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 
@@ -35,6 +35,12 @@ export default function JutiaProductPage() {
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState('')
   const [sendingRating, setSendingRating] = useState(false)
+  const galleryRef = useRef(null)
+
+  function goTo(i) {
+    setActive(i)
+    galleryRef.current?.scrollTo({ left: i * galleryRef.current.clientWidth, behavior: 'smooth' })
+  }
 
   useEffect(() => {
     async function load() {
@@ -114,15 +120,24 @@ export default function JutiaProductPage() {
 
         <div className="min-w-0">
           <div className="relative">
-            <img src={imgs[active]} alt={item.title} className="w-full h-[300px] md:h-[400px] object-cover rounded-[26px] shadow-sm" />
-            <button type="button" onClick={() => router.back()} className="absolute top-3 left-3 w-11 h-11 md:w-10 md:h-10 bg-white rounded-full flex items-center justify-center shadow cursor-pointer text-lg font-black text-[#14213D]">←</button>
-            <button type="button" onClick={toggleFav} className="absolute top-3 right-3 w-11 h-11 md:w-10 md:h-10 bg-white rounded-full flex items-center justify-center shadow cursor-pointer text-xl leading-none">
-              <span className={isFav ? 'text-red-500' : 'text-[#14213D]'}>{isFav ? '♥' : '♡'}</span>
+            <div
+              ref={galleryRef}
+              dir="ltr"
+              onScroll={e => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+              className="flex overflow-x-auto snap-x snap-mandatory rounded-[26px] shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {imgs.map((src, i) => (
+                <img key={i} src={src} alt={item.title} draggable={false} className="w-full min-w-full h-[300px] md:h-[400px] object-cover snap-center select-none" />
+              ))}
+            </div>
+            <button type="button" onClick={() => router.back()} className="absolute top-3 left-3 w-11 h-11 md:w-10 md:h-10 bg-white rounded-full grid place-items-center shadow cursor-pointer text-lg font-black text-[#14213D]"><span className="block leading-none">←</span></button>
+            <button type="button" onClick={toggleFav} className="absolute top-3 right-3 w-11 h-11 md:w-10 md:h-10 bg-white rounded-full grid place-items-center shadow cursor-pointer">
+              <span className={`block leading-none text-[19px] translate-y-[1px] ${isFav ? 'text-red-500' : 'text-[#14213D]'}`}>{isFav ? '♥' : '♡'}</span>
             </button>
             {imgs.length > 1 && (
               <>
-                <button type="button" dir="ltr" onClick={() => setActive(Math.max(0, active - 1))} className="absolute top-1/2 -translate-y-1/2 left-3 w-10 h-10 bg-white rounded-full shadow flex items-center justify-center font-black text-xl cursor-pointer text-[#14213D]">‹</button>
-                <button type="button" dir="ltr" onClick={() => setActive(Math.min(imgs.length - 1, active + 1))} className="absolute top-1/2 -translate-y-1/2 right-3 w-10 h-10 bg-white rounded-full shadow flex items-center justify-center font-black text-xl cursor-pointer text-[#14213D]">›</button>
+                <button type="button" dir="ltr" onClick={() => goTo(Math.max(0, active - 1))} className="hidden md:grid place-items-center absolute top-1/2 -translate-y-1/2 left-3 w-10 h-10 bg-white rounded-full shadow font-black text-xl cursor-pointer text-[#14213D]"><span className="block leading-none -translate-y-[1px]">‹</span></button>
+                <button type="button" dir="ltr" onClick={() => goTo(Math.min(imgs.length - 1, active + 1))} className="hidden md:grid place-items-center absolute top-1/2 -translate-y-1/2 right-3 w-10 h-10 bg-white rounded-full shadow font-black text-xl cursor-pointer text-[#14213D]"><span className="block leading-none -translate-y-[1px]">›</span></button>
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
                   {imgs.map((_, i) => <span key={i} className={`h-2 rounded-full shadow ${i === active ? 'w-5 bg-[#FF6B00]' : 'w-2 bg-white/80'}`} />)}
                 </div>
@@ -139,7 +154,7 @@ export default function JutiaProductPage() {
           {imgs.length > 1 && (
             <div className="grid grid-cols-5 gap-2 mt-2.5" dir="ltr">
               {imgs.slice(0, 5).map((src, i) => (
-                <button key={i} type="button" onClick={() => setActive(i)} className={`rounded-2xl overflow-hidden border-[3px] cursor-pointer ${i === active ? 'border-[#FF6B00]' : 'border-white opacity-70'}`}>
+                <button key={i} type="button" onClick={() => goTo(i)} className={`rounded-2xl overflow-hidden border-[3px] cursor-pointer ${i === active ? 'border-[#FF6B00]' : 'border-white opacity-70'}`}>
                   <img src={src} alt={item.title} className="w-full h-16 md:h-[72px] object-cover" />
                 </button>
               ))}
@@ -153,7 +168,7 @@ export default function JutiaProductPage() {
               <h1 className="font-black text-2xl md:text-[28px] leading-tight text-[#14213D] break-words">{item.title}</h1>
               <div className="text-[#FF6B00] font-black text-2xl md:text-[28px] leading-tight mt-1">{item.price} <span className="text-lg md:text-xl">درهم</span></div>
             </div>
-            <button type="button" onClick={share} className="shrink-0 w-11 h-11 md:w-10 md:h-10 bg-white md:bg-orange-50 rounded-full flex items-center justify-center shadow-sm cursor-pointer text-base text-[#14213D]">↗</button>
+            <button type="button" onClick={share} className="shrink-0 w-11 h-11 md:w-10 md:h-10 bg-white md:bg-orange-50 rounded-full grid place-items-center shadow-sm cursor-pointer text-base text-[#14213D]"><span className="block leading-none">↗</span></button>
           </div>
 
           <div className="flex gap-2 mt-3 flex-wrap">

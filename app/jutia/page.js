@@ -163,7 +163,7 @@ export default function JutiaPage() {
           </button>
         ))}
         <button type="button" onClick={() => setFavOnly(!favOnly)} className={`shrink-0 flex items-center gap-1 px-3 py-1.5 md:px-4 md:py-2 rounded-full font-black text-xs md:text-sm cursor-pointer shadow-sm ${favOnly ? 'bg-red-500 text-white' : 'bg-white text-gray-800 border border-orange-100'}`}>
-          المفضلة <span className="text-[13px] leading-none">{favOnly ? '♥' : '♡'}</span>
+          المفضلة <span className="block leading-none text-[13px] translate-y-[1px]">{favOnly ? '♥' : '♡'}</span>
           {favs.length > 0 && <span className={`text-[11px] px-1.5 rounded-full ${favOnly ? 'bg-white text-red-500' : 'bg-red-100 text-red-500'}`}>{favs.length}</span>}
         </button>
       </div>
@@ -197,8 +197,8 @@ export default function JutiaPage() {
                     ))}
                   </div>
 
-                  <button type="button" onClick={() => toggleFav(item.id)} className="absolute top-2 left-2 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow cursor-pointer text-base leading-none">
-                    <span className={isFav ? 'text-red-500' : 'text-gray-600'}>{isFav ? '♥' : '♡'}</span>
+                  <button type="button" onClick={() => toggleFav(item.id)} className="absolute top-2 left-2 w-8 h-8 bg-white rounded-full grid place-items-center shadow cursor-pointer">
+                    <span className={`block leading-none text-[17px] translate-y-[1px] ${isFav ? 'text-red-500' : 'text-gray-600'}`}>{isFav ? '♥' : '♡'}</span>
                   </button>
 
                   {imgs.length > 1 && (
