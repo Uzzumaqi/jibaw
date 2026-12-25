@@ -7,25 +7,49 @@ import LocationSelector from './LocationSelector'
 export default function Header() {
   const [compact, setCompact] = useState(false)
   const lastY = useRef(0)
+  const acc = useRef(0)
   const lockUntil = useRef(0)
 
   useEffect(() => {
+    lastY.current = window.scrollY
+
     function onScroll() {
       const y = window.scrollY
+      const diff = y - lastY.current
+      lastY.current = y
+
       if (Date.now() < lockUntil.current) {
-        lastY.current = y
+        acc.current = 0
         return
       }
-      if (y > 120 && y > lastY.current + 5) setCompact(true)
-      else if (y < lastY.current - 5 || y < 80) setCompact(false)
-      lastY.current = y
+
+      if (y < 80) {
+        setCompact(false)
+        acc.current = 0
+        return
+      }
+
+      if (Math.sign(diff) !== Math.sign(acc.current)) acc.current = diff
+      else acc.current += diff
+
+      if (acc.current > 70) {
+        setCompact(true)
+        acc.current = 0
+        lockUntil.current = Date.now() + 600
+      } else if (acc.current < -70) {
+        setCompact(false)
+        acc.current = 0
+        lockUntil.current = Date.now() + 600
+      }
     }
+
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   function expand() {
     lockUntil.current = Date.now() + 800
+    acc.current = 0
     setCompact(false)
   }
 
