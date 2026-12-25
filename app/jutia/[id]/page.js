@@ -109,12 +109,12 @@ export default function JutiaProductPage() {
   const shownStars = hover || selected || myRating || Math.round(avg)
 
   return (
-    <div dir="rtl" className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_45%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5">
+    <div dir="rtl" className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_45%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5 w-full max-w-full box-border">
       <div className="max-w-4xl mx-auto md:grid md:grid-cols-2 md:gap-5 md:items-start">
 
-        <div>
+        <div className="min-w-0">
           <div className="relative">
-            <img src={imgs[active]} alt={item.title} className="w-full h-[340px] md:h-[400px] object-cover rounded-[26px] shadow-sm" />
+            <img src={imgs[active]} alt={item.title} className="w-full h-[300px] md:h-[400px] object-cover rounded-[26px] shadow-sm" />
             <button type="button" onClick={() => router.back()} className="absolute top-3 left-3 w-11 h-11 md:w-10 md:h-10 bg-white rounded-full flex items-center justify-center shadow cursor-pointer text-lg font-black text-[#14213D]">←</button>
             <button type="button" onClick={toggleFav} className="absolute top-3 right-3 w-11 h-11 md:w-10 md:h-10 bg-white rounded-full flex items-center justify-center shadow cursor-pointer text-xl leading-none">
               <span className={isFav ? 'text-red-500' : 'text-[#14213D]'}>{isFav ? '♥' : '♡'}</span>
@@ -129,7 +129,7 @@ export default function JutiaProductPage() {
               </>
             )}
             {item.condition && (
-              <span className="absolute bottom-3 left-3 bg-[#FFF1D6]/95 text-[#14213D] font-black text-sm px-4 py-2 rounded-full shadow">✨ {item.condition}</span>
+              <span className="absolute bottom-3 left-3 max-w-[60%] truncate bg-[#FFF1D6]/95 text-[#14213D] font-black text-xs md:text-sm px-3 py-1.5 rounded-full shadow">✨ {item.condition}</span>
             )}
             {imgs.length > 1 && (
               <span className="absolute bottom-3 right-3 bg-black/50 text-white text-xs font-black px-2.5 py-1 rounded-full">{active + 1}/{imgs.length}</span>
@@ -147,32 +147,32 @@ export default function JutiaProductPage() {
           )}
         </div>
 
-        <div className="md:bg-white md:rounded-[26px] md:p-5 md:shadow-sm md:border md:border-orange-100">
+        <div className="min-w-0 md:bg-white md:rounded-[26px] md:p-5 md:shadow-sm md:border md:border-orange-100">
           <div className="flex items-start justify-between gap-3 mt-4 md:mt-0">
-            <div className="text-right">
-              <h1 className="font-black text-3xl md:text-[28px] leading-tight text-[#14213D]">{item.title}</h1>
-              <div className="text-[#FF6B00] font-black text-3xl md:text-[28px] leading-tight mt-1">{item.price} <span className="text-xl">درهم</span></div>
+            <div className="text-right min-w-0">
+              <h1 className="font-black text-2xl md:text-[28px] leading-tight text-[#14213D] break-words">{item.title}</h1>
+              <div className="text-[#FF6B00] font-black text-2xl md:text-[28px] leading-tight mt-1">{item.price} <span className="text-lg md:text-xl">درهم</span></div>
             </div>
             <button type="button" onClick={share} className="shrink-0 w-11 h-11 md:w-10 md:h-10 bg-white md:bg-orange-50 rounded-full flex items-center justify-center shadow-sm cursor-pointer text-base text-[#14213D]">↗</button>
           </div>
 
-          <div className="flex gap-2 mt-3">
+          <div className="flex gap-2 mt-3 flex-wrap">
             <span className="bg-white md:bg-orange-50 rounded-full px-3.5 py-1.5 font-black text-[13px] shadow-sm md:shadow-none">📍 {item.city || 'بني ملال'}</span>
             <span className="bg-white md:bg-orange-50 rounded-full px-3.5 py-1.5 font-black text-[13px] shadow-sm md:shadow-none">🕐 {timeAgo(item.created_at)}</span>
           </div>
 
-          <div className="bg-white md:bg-orange-50/60 rounded-3xl p-3.5 mt-3.5 shadow-sm md:shadow-none flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="w-12 h-12 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center font-black text-xl">
+          <div className="bg-white md:bg-orange-50/60 rounded-3xl p-3.5 mt-3.5 shadow-sm md:shadow-none">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-11 h-11 md:w-12 md:h-12 shrink-0 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center font-black text-xl">
                 {(item.seller_name || 'ب').charAt(0)}
               </span>
-              <div>
-                <div className="font-black text-lg leading-tight text-[#14213D]">{item.seller_name || 'بائع'}</div>
-                <div className="text-gray-500 font-bold text-[13px]">بائع موثّق من Jibaw <span className="text-[#FF6B00]">✔</span></div>
+              <div className="min-w-0">
+                <div className="font-black text-base md:text-lg leading-tight text-[#14213D] truncate">{item.seller_name || 'بائع'}</div>
+                <div className="text-gray-500 font-bold text-xs md:text-[13px]">بائع موثّق من Jibaw <span className="text-[#FF6B00]">✔</span></div>
               </div>
             </div>
-            <div className="text-left shrink-0">
-              <div dir="ltr" className="flex flex-row justify-start" onMouseLeave={() => setHover(0)}>
+            <div className="flex items-center gap-2 mt-3 pt-3 border-t border-orange-100">
+              <div dir="ltr" className="flex flex-row shrink-0" onMouseLeave={() => setHover(0)}>
                 {[1, 2, 3, 4, 5].map(n => (
                   <button
                     key={n}
@@ -180,18 +180,18 @@ export default function JutiaProductPage() {
                     disabled={!!myRating || sendingRating}
                     onClick={() => { setSelected(n); setCodeError('') }}
                     onMouseEnter={() => !myRating && setHover(n)}
-                    className={`text-lg leading-none px-[1px] ${myRating ? 'cursor-default' : 'cursor-pointer'} ${n <= shownStars ? 'text-[#FF6B00]' : 'text-gray-300'}`}
+                    className={`text-xl leading-none px-[1px] ${myRating ? 'cursor-default' : 'cursor-pointer'} ${n <= shownStars ? 'text-[#FF6B00]' : 'text-gray-300'}`}
                   >
                     ★
                   </button>
                 ))}
               </div>
-              <div className="text-gray-500 font-bold text-xs mt-1">
+              <div className="text-gray-500 font-bold text-[11px] md:text-xs leading-tight">
                 {myRating
-                  ? `✅ شكرا! التقييم ديالك تزاد • ${avg.toFixed(1)} (${ratingCount})`
+                  ? `✅ شكرا! ${avg.toFixed(1)} (${ratingCount})`
                   : ratingCount
-                    ? `⭐ تقييم حسب الناس لي شراو: ${avg.toFixed(1)} (${ratingCount})`
-                    : '⭐ تقييم حسب الناس لي شراو'}
+                    ? `تقييم لي شراو: ${avg.toFixed(1)} (${ratingCount})`
+                    : 'قيّم إلا شريتي'}
               </div>
             </div>
           </div>
@@ -224,7 +224,7 @@ export default function JutiaProductPage() {
           {item.description && (
             <div className="mt-4">
               <h2 className="font-black text-xl text-[#14213D]">وصف المنتج</h2>
-              <p className="font-bold text-gray-700 text-[15px] leading-7 mt-0.5 whitespace-pre-line">{item.description}</p>
+              <p className="font-bold text-gray-700 text-[15px] leading-7 mt-0.5 whitespace-pre-line break-words">{item.description}</p>
             </div>
           )}
 

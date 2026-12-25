@@ -118,7 +118,7 @@ export default function JutiaPage() {
   const inputCls = "w-full bg-white rounded-2xl px-4 py-3.5 font-bold text-right outline-none shadow-sm placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00]"
 
   return (
-    <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5">
+    <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5 w-full max-w-full box-border">
       <div className="bg-[linear-gradient(180deg,#0A2A5E_0%,#123A7A_100%)] rounded-[26px] text-center px-4 py-5 md:py-6 shadow-sm">
         <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="Jutia Jibaw Souqkoum" className="h-24 md:h-32 w-auto object-contain mx-auto mix-blend-lighten" />
         <p className="text-white font-bold mt-2 text-sm md:text-base">مع جيب او، بيع و شري لي بغيتي، والتوصيل لباب دارك</p>
@@ -139,7 +139,7 @@ export default function JutiaPage() {
         <div className="bg-white rounded-2xl p-3 mt-3 shadow-sm border border-orange-100 space-y-3">
           <div>
             <p className="font-black text-sm mb-2">رتّب بالثمن</p>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               {[['new', 'الأحدث'], ['cheap', 'الأرخص'], ['expensive', 'الأغلى']].map(([v, label]) => (
                 <button key={v} type="button" onClick={() => setSort(v)} className={`px-4 py-2 rounded-full font-black text-sm cursor-pointer ${sort === v ? 'bg-[#FF6B00] text-white' : 'bg-orange-50 text-gray-700'}`}>{label}</button>
               ))}
@@ -156,7 +156,7 @@ export default function JutiaPage() {
         </div>
       )}
 
-      <div className="flex gap-1.5 mt-3 overflow-x-auto pb-1">
+      <div className="flex gap-1.5 mt-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {CATS.map(c => (
           <button key={c.id} type="button" onClick={() => { setCat(c.id); setFavOnly(false) }} className={`shrink-0 flex items-center gap-1 px-3 py-1.5 md:px-4 md:py-2 rounded-full font-black text-xs md:text-sm cursor-pointer shadow-sm ${cat === c.id && !favOnly ? 'bg-[#FF6B00] text-white' : 'bg-white text-gray-800 border border-orange-100'}`}>
             {c.label} <span className="text-[13px] leading-none">{c.icon}</span>
@@ -176,14 +176,14 @@ export default function JutiaPage() {
           <p className="text-gray-500 text-sm font-bold">{favOnly ? 'برك على ♡ فوق أي حاجة عجباتك و غادي تبان ليك هنا' : 'كون نتا لول لي يبيع حاجتو'}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4 mt-4">
           {filtered.map(item => {
             const imgs = Array.isArray(item.images) && item.images.length ? item.images : [item.image_url || item.img]
             const idx = imgIdx[item.id] || 0
             const isFav = favs.includes(item.id)
             const r = ratingsMap[item.id]
             return (
-              <div key={item.id} className="bg-white rounded-[20px] overflow-hidden shadow-sm border border-orange-100">
+              <div key={item.id} className="bg-white rounded-[20px] overflow-hidden shadow-sm border border-orange-100 min-w-0">
                 <div className="relative">
                   <div
                     dir="ltr"
@@ -192,7 +192,7 @@ export default function JutiaPage() {
                   >
                     {imgs.map((src, i) => (
                       <Link key={i} href={`/jutia/${item.id}`} className="block w-full min-w-full snap-center">
-                        <img src={src} alt={item.title} loading="lazy" draggable={false} className="w-full h-36 md:h-44 object-cover select-none" />
+                        <img src={src} alt={item.title} loading="lazy" draggable={false} className="w-full h-32 md:h-44 object-cover select-none" />
                       </Link>
                     ))}
                   </div>
@@ -204,7 +204,7 @@ export default function JutiaPage() {
                   {imgs.length > 1 && (
                     <>
                       <span className="absolute top-2 right-2 bg-black/50 text-white text-[11px] font-black px-2 py-0.5 rounded-full">{idx + 1}/{imgs.length}</span>
-                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+                      <div className="absolute bottom-2 left-2 flex gap-1">
                         {imgs.map((_, i) => (
                           <span key={i} className={`h-1.5 rounded-full ${i === idx ? 'w-4 bg-[#FF6B00]' : 'w-1.5 bg-white/80'}`} />
                         ))}
@@ -212,21 +212,21 @@ export default function JutiaPage() {
                     </>
                   )}
 
-                  {item.condition && <span className="absolute bottom-2 right-2 bg-[#FFE8C7] text-[#7A4A00] text-[11px] font-black px-2.5 py-1 rounded-full">✦ {item.condition}</span>}
+                  {item.condition && <span className="absolute bottom-2 right-2 max-w-[72%] truncate bg-[#FFE8C7] text-[#7A4A00] text-[10px] md:text-[11px] font-black px-2 py-1 rounded-full">✦ {item.condition}</span>}
                 </div>
-                <Link href={`/jutia/${item.id}`} className="block p-3 text-right">
-                  <div className="font-black text-[15px] truncate">{item.title}</div>
-                  <div className="text-[#FF6B00] font-black text-lg mt-1">{item.price} <span className="text-sm">درهم</span></div>
-                  <div className="text-gray-500 text-xs font-bold mt-0.5 truncate">
+                <Link href={`/jutia/${item.id}`} className="block p-2.5 md:p-3 text-right">
+                  <div className="font-black text-sm md:text-[15px] truncate">{item.title}</div>
+                  <div className="text-[#FF6B00] font-black text-base md:text-lg mt-0.5">{item.price} <span className="text-xs md:text-sm">درهم</span></div>
+                  <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5 truncate">
                     👤 {item.seller_name || 'بائع'} <span className="text-gray-300">|</span> 📍 {item.city || 'بني ملال'}
                   </div>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span dir="ltr" className="flex flex-row text-[13px] leading-none tracking-tight">
+                  <div className="flex items-center gap-1 mt-1 min-w-0">
+                    <span dir="ltr" className="flex flex-row shrink-0 text-[12px] leading-none">
                       {[1, 2, 3, 4, 5].map(n => (
                         <span key={n} className={r && n <= Math.round(r.avg) ? 'text-[#FF6B00]' : 'text-gray-300'}>★</span>
                       ))}
                     </span>
-                    <span className="text-gray-500 text-[11px] font-bold">
+                    <span className="text-gray-500 text-[10px] md:text-[11px] font-bold truncate">
                       {r ? `${r.avg.toFixed(1)} (${r.count})` : 'مزال ما كاين تقييم'}
                     </span>
                   </div>

@@ -274,7 +274,7 @@ export default function Home() {
                 <button type="submit" disabled={loading || recording} title="صيفط" className="shrink-0 w-10 h-10 rounded-full bg-[#F97316] text-white font-black text-lg flex items-center justify-center cursor-pointer">
                   {loading ? '⏳' : '‹'}
                 </button>
-                <input value={anything} onChange={e => setAnything(e.target.value)} onFocus={() => setShowForm(true)} placeholder={ph} className="flex-1 min-w-0 w-0 bg-transparent outline-none font-bold text-sm placeholder:text-gray-400 px-1 text-right" />
+                <input value={anything} onChange={e => setAnything(e.target.value)} onFocus={() => setShowForm(true)} placeholder={ph || 'كتب شنو بغيتي...'} className="flex-1 min-w-0 w-0 bg-transparent outline-none font-bold text-sm placeholder:text-gray-400 px-1 text-right" />
                 <button type="button" title="صورة من galerie ولا camera" onClick={() => fileRef.current?.click()} className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-all duration-500 ${glow === 'photo' ? 'bg-[#FFD9A8] ring-2 ring-[#FF6B00]' : 'bg-orange-50'}`}>
                   <img src={GALLERY_ICON} alt="صورة" className="w-6 h-6 object-contain" />
                 </button>
@@ -446,32 +446,32 @@ export default function Home() {
       </section>
       {/* ===== /JOUTIA JIBAW ===== */}
 
-      <section className="rounded-[24px] mt-4 p-4 md:p-8 w-full max-w-full box-border bg-[linear-gradient(180deg,#FFF7ED_0%,#FFFFFF_100%)] border border-orange-100 shadow-sm">
+      <section className="rounded-[24px] mt-4 p-3 md:p-8 w-full max-w-full box-border bg-[linear-gradient(180deg,#FFF7ED_0%,#FFFFFF_100%)] border border-orange-100 shadow-sm">
         <h2 className="text-2xl md:text-3xl font-black text-center mb-1">شنو بغيتي اليوم؟ 🤔</h2>
         <p className="text-center text-gray-500 font-bold mb-5">ختار شنو بغيتي و حنا نجيبوه ليك لباب دارك</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3">
           {cats.map((c) => (
-            <a key={c.name} href={c.link} className={`${c.bg} border ${c.border} rounded-[20px] p-3 md:p-3.5 flex items-center gap-3 text-right min-w-0 cursor-pointer shadow-sm transition hover:-translate-y-0.5 hover:shadow-md group`}>
-              <div className="w-12 h-12 md:w-14 md:h-14 shrink-0 bg-white rounded-2xl shadow-sm flex items-center justify-center overflow-hidden transition group-hover:scale-105">
-                <img src={c.icon} alt={c.name} className="w-9 h-9 md:w-11 md:h-11 object-contain" />
+            <a key={c.name} href={c.link} className={`${c.bg} border ${c.border} rounded-[20px] p-2.5 md:p-3.5 flex items-center gap-2 md:gap-3 text-right min-w-0 cursor-pointer shadow-sm transition hover:-translate-y-0.5 hover:shadow-md group`}>
+              <div className="w-11 h-11 md:w-14 md:h-14 shrink-0 bg-white rounded-2xl shadow-sm flex items-center justify-center overflow-hidden transition group-hover:scale-105">
+                <img src={c.icon} alt={c.name} className="w-8 h-8 md:w-11 md:h-11 object-contain" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="font-black text-[13px] md:text-base leading-tight truncate">{c.name}</div>
-                <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5 truncate">{c.desc}</div>
+                <div className="font-black text-[13px] md:text-base leading-tight">{c.name}</div>
+                <div className="text-gray-500 text-[10px] md:text-xs font-bold mt-0.5 leading-tight">{c.desc}</div>
               </div>
-              <span className="shrink-0 w-7 h-7 bg-[#FF6B00] text-white rounded-full flex items-center justify-center font-black text-sm shadow-sm">←</span>
+              <span className="hidden md:flex shrink-0 w-7 h-7 bg-[#FF6B00] text-white rounded-full items-center justify-center font-black text-sm shadow-sm">←</span>
             </a>
           ))}
 
-          <a href="/jutia" className="bg-[linear-gradient(160deg,#123A7A_0%,#061633_100%)] border border-[#123A7A] rounded-[20px] p-3 md:p-3.5 flex items-center gap-3 text-right min-w-0 cursor-pointer shadow-sm transition hover:-translate-y-0.5 hover:shadow-md group">
-            <div className="w-12 h-12 md:w-14 md:h-14 shrink-0 bg-white rounded-2xl shadow-sm flex items-center justify-center overflow-hidden transition group-hover:scale-105">
-              <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="جوطية" className="w-9 h-9 md:w-11 md:h-11 object-contain" />
+          <a href="/jutia" className="bg-[linear-gradient(160deg,#123A7A_0%,#061633_100%)] border border-[#123A7A] rounded-[20px] p-2.5 md:p-3.5 flex items-center gap-2 md:gap-3 text-right min-w-0 cursor-pointer shadow-sm transition hover:-translate-y-0.5 hover:shadow-md group">
+            <div className="w-11 h-11 md:w-14 md:h-14 shrink-0 bg-white rounded-2xl shadow-sm flex items-center justify-center overflow-hidden transition group-hover:scale-105">
+              <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="جوطية" className="w-8 h-8 md:w-11 md:h-11 object-contain" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-black text-[13px] md:text-base leading-tight text-white truncate">جوطية <span className="text-[#FF7A00]">Jibaw</span></div>
-              <div className="text-white/70 text-[11px] md:text-xs font-bold mt-0.5 truncate">بيع وشري بثمن مزيان</div>
+              <div className="font-black text-[13px] md:text-base leading-tight text-white">جوطية <span className="text-[#FF7A00]">Jibaw</span></div>
+              <div className="text-white/70 text-[10px] md:text-xs font-bold mt-0.5 leading-tight">بيع وشري بثمن مزيان</div>
             </div>
-            <span className="shrink-0 w-7 h-7 bg-[#FF7A00] text-white rounded-full flex items-center justify-center font-black text-sm shadow-sm">←</span>
+            <span className="hidden md:flex shrink-0 w-7 h-7 bg-[#FF7A00] text-white rounded-full items-center justify-center font-black text-sm shadow-sm">←</span>
           </a>
         </div>
         <a href="/ay-haja" className="block mt-4 text-center bg-white border-2 border-dashed border-[#F97316] py-3.5 rounded-2xl font-black text-[#F97316] break-words cursor-pointer">
