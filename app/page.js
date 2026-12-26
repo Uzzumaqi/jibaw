@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 
-const VOCAL_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/music.png'
+const VOCAL_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/mic.png'
 const GALLERY_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/image-.png'
 
 const DEMO_JUTIA = [
@@ -51,6 +51,12 @@ export default function Home() {
   const chunksRef = useRef([])
   const timerRef = useRef(null)
   const fileRef = useRef(null)
+
+  useEffect(() => {
+    if (!msg) return
+    const t = setTimeout(() => setMsg(''), 6000)
+    return () => clearTimeout(t)
+  }, [msg])
 
   useEffect(() => {
     supabase.from('jutia_items').select('*').eq('status', 'approved').order('created_at', { ascending: false }).limit(10)
@@ -129,14 +135,6 @@ export default function Home() {
     { name: 'أي حاجة', desc: 'كتبها ونجيبوها ليك', bg: 'bg-[#FFD9A8]', border: 'border-orange-300', icon: 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/donot-know.png', link: '/ay-haja' },
   ]
 
-  const chips = [
-    { label: 'طاكوس 🍔', text: 'بغيت طاكوس' },
-    { label: 'دواء 💊', text: 'بغيت دواء من الصيدلية: ' },
-    { label: 'كيك 🎂', text: 'بغيت كيك' },
-    { label: 'تقضية 🛒', text: 'بغيت تقضية: ' },
-    { label: 'ورد 💐', text: 'بغيت باقة ورد' },
-  ]
-
   async function startRecording() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -158,7 +156,6 @@ export default function Home() {
       timerRef.current = setInterval(() => setSeconds(s => s + 1), 1000)
     } catch {
       setMsg('ما قدرناش نفتحو الميكرو - عطي permission للميكرو و عاود جرب')
-      setShowForm(true)
     }
   }
 
@@ -171,7 +168,7 @@ export default function Home() {
   function onPhoto(e) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 5 * 1024 * 1024) { setMsg('الصورة كبيرة بزاف - max 5MB'); setShowForm(true); return }
+    if (file.size > 5 * 1024 * 1024) { setMsg('الصورة كبيرة بزاف - max 5MB'); return }
     setPhoto(file)
     setPhotoPreview(URL.createObjectURL(file))
     setShowForm(true)
@@ -189,11 +186,6 @@ export default function Home() {
   async function submit(e) {
     e.preventDefault()
     setMsg('')
-    if (!showForm) {
-      if (!anything.trim() && !audioBlob && !photo) setMsg('كتب شنو بغيتي، ولا صيفط vocal، ولا صورة')
-      setShowForm(true)
-      return
-    }
     if (!anything.trim() && !audioBlob && !photo) {
       setMsg('كتب شنو بغيتي، ولا صيفط vocal، ولا صورة')
       return
@@ -245,18 +237,30 @@ export default function Home() {
           from { transform: translateX(0); }
           to { transform: translateX(-50%); }
         }
-        .jutia-track {
-          animation: jutia-marquee 44s linear infinite;
+        .jutia-track { animation: jutia-marquee 44s linear infinite; }
+        .jutia-track:hover, .jutia-track:active { animation-play-state: paused; }
+        @keyframes error-in {
+          from { opacity: 0; transform: translateY(-16px); }
+          to { opacity: 1; transform: translateY(0); }
         }
-        .jutia-track:hover, .jutia-track:active {
-          animation-play-state: paused;
-        }
+        .error-toast { animation: error-in 0.35s ease-out; }
       `}</style>
 
-      <section className="bg-[#FFD9A8] rounded-2xl overflow-hidden grid md:grid-cols-2 gap-6 p-5 md:p-10 items-center w-full max-w-full box-border">
-        <div className="min-w-0 w-full max-w-full text-center md:text-right">
+      {msg && (
+        <div className="error-toast fixed top-3 left-3 right-3 md:left-auto md:right-6 md:w-[380px] z-[100] bg-red-500 text-white rounded-2xl px-4 py-3.5 shadow-2xl flex items-start gap-3">
+          <span className="text-xl shrink-0">⚠️</span>
+          <p className="flex-1 font-black text-sm leading-snug break-words">{msg}</p>
+          <button type="button" onClick={() => setMsg('')} className="shrink-0 w-7 h-7 rounded-full bg-white/20 font-black cursor-pointer">✕</button>
+        </div>
+      )}
+
+      <section className="relative bg-[#FFD9A8] rounded-2xl overflow-hidden grid md:grid-cols-2 gap-6 p-5 md:p-10 items-start w-full max-w-full box-border">
+        <span className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-orange-400/20 pointer-events-none" />
+        <span className="absolute -bottom-24 right-1/3 w-64 h-64 rounded-full bg-white/25 pointer-events-none" />
+        <div className="relative min-w-0 w-full max-w-full text-center md:text-right">
           <h1 className="text-3xl md:text-6xl font-black leading-tight break-words">
-            <span className="text-jibaw">اللي بغيتي،</span> <span className="text-gray-800">نجيبوه ليك</span>
+            <span className="text-jibaw">اللي بغيتي،</span><br />
+            <span className="text-gray-800">نجيبوه ليك</span>
           </h1>
           <p className="text-gray-700 mt-3 font-bold">سلام 👋 شنو نجيبو ليك اليوم؟</p>
           <p className="text-gray-600 text-sm mt-1 break-words">كتب، صيفط vocal، ولا صيفط صورة... وحنا نجيبوها ليك لباب دارك.</p>
@@ -270,25 +274,29 @@ export default function Home() {
             </div>
           ) : (
             <form onSubmit={submit} className="mt-5 w-full max-w-full">
-              <div className="flex items-center gap-1.5 bg-white rounded-full p-1.5 shadow-sm border border-orange-200 w-full max-w-full box-border overflow-hidden">
-                <button type="submit" disabled={loading || recording} title="صيفط" className="shrink-0 w-10 h-10 rounded-full bg-[#F97316] text-white font-black text-lg flex items-center justify-center cursor-pointer">
-                  {loading ? '⏳' : '‹'}
+              <div className="flex items-center gap-1.5 bg-white rounded-full p-2 shadow-lg border border-orange-200 w-full max-w-full box-border overflow-hidden">
+                <button type="button" onClick={() => setShowForm(v => !v)} disabled={loading || recording} title={showForm ? 'سد' : 'كمل الطلب'} className="shrink-0 w-11 h-11 rounded-full bg-[#F97316] text-white font-black text-xl flex items-center justify-center cursor-pointer">
+                  <span className={`block transition-transform duration-500 ${showForm ? '-rotate-90' : 'rotate-0'}`}>{loading ? '⏳' : '‹'}</span>
                 </button>
-                <input value={anything} onChange={e => setAnything(e.target.value)} onFocus={() => setShowForm(true)} placeholder={ph || 'كتب شنو بغيتي...'} className="flex-1 min-w-0 w-0 bg-transparent outline-none font-bold text-sm placeholder:text-gray-400 px-1 text-right" />
-                <button type="button" title="صورة من galerie ولا camera" onClick={() => fileRef.current?.click()} className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-all duration-500 ${glow === 'photo' ? 'bg-[#FFD9A8] ring-2 ring-[#FF6B00]' : 'bg-orange-50'}`}>
+                <input value={anything} onChange={e => setAnything(e.target.value)} placeholder={ph || 'كتب شنو بغيتي...'} className="flex-1 min-w-0 w-0 bg-transparent outline-none font-bold text-sm placeholder:text-gray-400 px-1 text-right" />
+                <button type="button" title="صورة من galerie ولا camera" onClick={() => fileRef.current?.click()} className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-all duration-500 ${glow === 'photo' ? 'bg-[#FFD9A8] ring-2 ring-[#FF6B00]' : 'bg-orange-50'}`}>
                   <img src={GALLERY_ICON} alt="صورة" className="w-6 h-6 object-contain" />
                 </button>
                 {!recording ? (
-                  <button type="button" title="Vocal" onClick={startRecording} className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-all duration-500 ${glow === 'vocal' ? 'bg-[#FFD9A8] ring-2 ring-[#FF6B00]' : 'bg-gray-100'}`}>
+                  <button type="button" title="Vocal" onClick={startRecording} className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-all duration-500 ${glow === 'vocal' ? 'bg-[#FFD9A8] ring-2 ring-[#FF6B00]' : 'bg-gray-100'}`}>
                     <img src={VOCAL_ICON} alt="Vocal" className="w-6 h-6 object-contain" />
                   </button>
                 ) : (
-                  <span className="shrink-0 w-9 h-9 rounded-full bg-red-100 flex items-center justify-center">
+                  <span className="shrink-0 w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
                     <span className="w-3 h-3 rounded-full bg-red-500 animate-ping" />
                   </span>
                 )}
                 <input ref={fileRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
               </div>
+
+              {!showForm && !recording && (
+                <p className="mt-2.5 text-xs font-bold text-gray-600 text-center md:text-right">كتب شنو بغيتي و برك على السهم باش تكمل 👈</p>
+              )}
 
               {recording && (
                 <div className="mt-3 bg-red-500 text-white rounded-2xl p-4 shadow-sm w-full max-w-full box-border">
@@ -321,31 +329,24 @@ export default function Home() {
                 </div>
               )}
 
-              {showForm && !recording && (
-                <div className="mt-3 bg-white rounded-2xl p-4 shadow-sm border border-orange-200 space-y-3 w-full max-w-full box-border text-right">
-                  <div className="font-black">معلومات التوصيل</div>
-                  <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="الاسم الكامل *" className="w-full max-w-full box-border p-3 border rounded-xl" />
-                  <input type="tel" inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className="w-full max-w-full box-border p-3 border rounded-xl" />
-                  <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="الحي / العنوان - بني ملال *" className="w-full max-w-full box-border p-3 border rounded-xl" />
-                  <button disabled={loading || recording} className="w-full bg-[#F97316] text-white py-3.5 rounded-xl font-black cursor-pointer">
-                    {loading ? 'كانصيفطو... ⏳' : 'صيفط الطلب ›'}
-                  </button>
+              <div className={`grid transition-all duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] ${showForm && !recording ? 'grid-rows-[1fr] opacity-100 mt-3' : 'grid-rows-[0fr] opacity-0 mt-0 pointer-events-none'}`}>
+                <div className="overflow-hidden min-h-0">
+                  <div className="bg-white rounded-2xl p-4 shadow-sm border border-orange-200 space-y-3 w-full max-w-full box-border text-right">
+                    <div className="font-black">معلومات التوصيل</div>
+                    <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="الاسم الكامل *" className="w-full max-w-full box-border p-3 border rounded-xl" />
+                    <input type="tel" inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className="w-full max-w-full box-border p-3 border rounded-xl" />
+                    <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="الحي / العنوان - بني ملال *" className="w-full max-w-full box-border p-3 border rounded-xl" />
+                    <button disabled={loading || recording} className="w-full bg-[#F97316] text-white py-3.5 rounded-xl font-black cursor-pointer">
+                      {loading ? 'كانصيفطو... ⏳' : 'صيفط الطلب ›'}
+                    </button>
+                  </div>
                 </div>
-              )}
-              {msg && <p className="text-red-600 font-bold text-sm mt-3 break-words">{msg}</p>}
+              </div>
             </form>
           )}
-
-          <div className="flex flex-wrap gap-2 mt-4 justify-center md:justify-start">
-            {chips.map(chip => (
-              <button key={chip.label} type="button" onClick={() => { setAnything(chip.text); setShowForm(true); setDone(false) }} className="bg-white/80 hover:bg-white border border-orange-200 rounded-full px-4 py-2 text-sm font-black text-gray-700 cursor-pointer">{chip.label}</button>
-            ))}
-          </div>
-
-          <p className="mt-4 text-sm text-gray-700 text-center md:text-right break-words">🕒 التوصيل في 30 دقيقة • تتبع طلبك لحظة بلحظة • دفع عند التوصيل</p>
         </div>
 
-        <div className="relative rounded-2xl overflow-hidden h-[280px] md:h-[360px] bg-orange-200 min-w-0 w-full max-w-full">
+        <div className="relative rounded-2xl overflow-hidden h-[280px] md:h-[360px] md:mt-2 bg-orange-200 min-w-0 w-full max-w-full">
           {SLIDES.map((s, i) => (
             <img key={s.img} src={s.img} alt={s.label} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${i === slide ? 'opacity-100' : 'opacity-0'}`} />
           ))}
@@ -364,23 +365,23 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
 
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3 mt-4">
-        {[
-          ['🛵', 'توصيل سريع', 'في 30 دقيقة ف بني ملال'],
-          ['💵', 'الدفع عند الاستلام', 'خلص ملي توصلك حاجتك'],
-          ['📍', 'بني ملال كاملة', 'كنوصلو لجميع الأحياء'],
-          ['📞', 'كنعيطو ليك', 'للتأكيد قبل التوصيل'],
-        ].map(([icon, title, sub]) => (
-          <div key={title} className="bg-white border border-orange-100 rounded-[20px] p-3.5 flex items-center gap-3 shadow-sm text-right">
-            <span className="w-11 h-11 shrink-0 bg-[#FFF1E0] rounded-full flex items-center justify-center text-xl">{icon}</span>
-            <div className="min-w-0">
-              <div className="font-black text-[13px] md:text-sm leading-tight">{title}</div>
-              <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5">{sub}</div>
+        <div className="relative md:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3">
+          {[
+            ['🛵', 'توصيل سريع', 'في 30 دقيقة ف بني ملال'],
+            ['💵', 'الدفع عند الاستلام', 'خلص ملي توصلك حاجتك'],
+            ['📍', 'بني ملال كاملة', 'كنوصلو لجميع الأحياء'],
+            ['📞', 'كنعيطو ليك', 'للتأكيد قبل التوصيل'],
+          ].map(([icon, title, sub]) => (
+            <div key={title} className="bg-white border border-orange-100 rounded-[20px] p-3.5 flex items-center gap-3 shadow-sm text-right">
+              <span className="w-11 h-11 shrink-0 bg-[#FFF1E0] rounded-full flex items-center justify-center text-xl">{icon}</span>
+              <div className="min-w-0">
+                <div className="font-black text-[13px] md:text-sm leading-tight">{title}</div>
+                <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5">{sub}</div>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </section>
 
       <section className="relative mt-4 rounded-[24px] overflow-hidden text-right w-full box-border bg-[radial-gradient(circle_at_85%_20%,#1B3A6B_0%,#0A1F44_50%,#061633_100%)] p-4 md:px-6 md:py-5 shadow-lg">
@@ -401,7 +402,6 @@ export default function Home() {
             </div>
             <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="جوطية Jibaw" loading="lazy" decoding="async" className="w-[92px] h-[92px] md:hidden object-contain mix-blend-lighten shrink-0" />
           </div>
-
           <div dir="ltr" className="relative overflow-hidden mt-4 md:mt-0 md:flex-1 md:min-w-0 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
             <div className="jutia-track flex gap-2.5 md:gap-3 w-max">
               {jutiaLoop.map((p, i) => (
@@ -413,7 +413,6 @@ export default function Home() {
               ))}
             </div>
           </div>
-
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="جوطية Jibaw" loading="lazy" decoding="async" className="hidden md:block w-[120px] h-[140px] object-contain mix-blend-lighten shrink-0" />
         </div>
       </section>
@@ -449,7 +448,7 @@ export default function Home() {
             </span>
           </a>
         </div>
-        <a href="/ay-haja" className="block mt-4 text-center bg-white border-2 border-dashed border-[#F97316] py-3.5 rounded-2xl font-black text-[#F97316] break-words cursor-pointer">
+        <a href="/ay-haja" className="block mt-4 text-center bg-white py-3.5 rounded-2xl font-black text-[#F97316] break-words cursor-pointer">
           مالقيتيش شنو بغيتي؟ كتبها لينا ف "أي حاجة" و نجيبوها ليك ✍️
         </a>
       </section>
@@ -534,7 +533,7 @@ export default function Home() {
           </div>
         </div>
         <div className="border-t border-orange-200 mt-5 pt-3.5 text-center text-xs font-bold text-gray-500">
-          © {new Date().getFullYear()} Jibaw - جيب او! • صاوب بحب ف بني ملال ❤️
+          © {new Date().getFullYear()} Jibaw - جيب او! • بني ملال ❤️
         </div>
       </footer>
     </div>

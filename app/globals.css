@@ -47,4 +47,8 @@ button, a {
         .float-badge-3 {
           animation: float-badge 3.8s ease-in-out infinite;
           animation-delay: 1.6s;
-        }
+}
+
+input, textarea, select {
+  font-size: 16px;
+}
