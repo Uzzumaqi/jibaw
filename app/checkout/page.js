@@ -102,7 +102,8 @@ export default function Checkout() {
     )
   }
 
-  const total = cart.reduce((s, i) => s + (i.price * (i.qty || 1)), 0) + 10
+  const subtotal = cart.reduce((s, i) => s + (i.price * (i.qty || 1)), 0)
+  const total = subtotal + 10
 
   const submit = async (e) => {
     e.preventDefault()
@@ -112,10 +113,11 @@ export default function Checkout() {
     if (cleanPhone.startsWith('+212')) cleanPhone = '0' + cleanPhone.slice(4)
     if (cleanPhone.startsWith('212')) cleanPhone = '0' + cleanPhone.slice(3)
     if (!/^0[567]\d{8}$/.test(cleanPhone)) {
-      setMsg('رقم الهاتف غير صحيح - يجب أن يبدأ بـ 06 / 07 / 05 وأن يتكون من 10 أرقام - مثال: 0612345678')
+      setMsg('رقم الهاتف غير صحيح - مثال: 0612345678')
       setLoading(false)
       return
     }
+    if (!form.name.trim()) { setMsg('يرجى كتابة الاسم الكامل'); setLoading(false); return }
     if (addressMode === 'address' && !form.address.trim()) {
       setMsg('يرجى كتابة الحي / العنوان')
       setLoading(false)
@@ -139,7 +141,7 @@ export default function Checkout() {
           name: form.name,
           phone: cleanPhone,
           address: finalAddress,
-          note: `Items: ${itemsText} | ${form.note}${mapsLink ? ` | 📍 Localisation: ${mapsLink}` : ''}`,
+          note: `🛒 الطلب: ${itemsText}${form.note.trim() ? ` | ملاحظة: ${form.note.trim()}` : ''}${mapsLink ? ` | 📍 Localisation: ${mapsLink}` : ''}`,
           total: total,
           website: ''
         })
@@ -172,16 +174,24 @@ export default function Checkout() {
     }
   }
 
+  const errorToast = msg && (
+    <div className="fixed top-3 left-3 right-3 md:left-auto md:right-6 md:w-[380px] z-[100] bg-red-500 text-white rounded-2xl px-4 py-3.5 shadow-2xl flex items-start gap-3">
+      <span className="text-xl shrink-0">⚠️</span>
+      <p className="flex-1 font-black text-sm leading-snug break-words">{msg}</p>
+      <button type="button" onClick={() => setMsg('')} className="shrink-0 w-7 h-7 rounded-full bg-white/20 font-black cursor-pointer">✕</button>
+    </div>
+  )
+
   const myOrdersBox = (
-    <div id="my-orders" className="bg-white rounded-2xl p-6 shadow scroll-mt-24">
+    <div id="my-orders" className="bg-white rounded-[24px] p-5 shadow-sm border border-orange-100 scroll-mt-24">
       <h3 className="font-black text-lg">📦 طلباتي - تتبّع طلبك</h3>
-      <p className="text-sm text-gray-500">اضغط على أي طلب لمعرفة حالته</p>
+      <p className="text-sm text-gray-500 font-bold">اضغط على أي طلب لمعرفة حالته</p>
       <div className="space-y-2 mt-3">
         {myOrders.map((o, idx) => (
-          <a key={o.id} href={`/track/${o.id}`} className="flex justify-between items-center border rounded-xl p-3 hover:bg-orange-50">
-            <div>
-              <div className="font-bold">طلب #{o.id.slice(0, 4)} {idx === 0 ? '• الأحدث' : ''}</div>
-              <div className="text-xs text-gray-500">{new Date(o.date).toLocaleString('ar-MA')}</div>
+          <a key={o.id} href={`/track/${o.id}`} className="flex justify-between items-center gap-3 border border-orange-100 rounded-2xl p-3.5 hover:bg-orange-50">
+            <div className="min-w-0">
+              <div className="font-black">طلب #{o.id.slice(0, 4)} {idx === 0 ? '• الأحدث' : ''}</div>
+              <div className="text-xs text-gray-500 font-bold">{new Date(o.date).toLocaleString('ar-MA')}</div>
               {orderStatus[o.id] && (
                 <div className="text-xs font-black text-green-600 mt-0.5">
                   {STATUS_LABELS[orderStatus[o.id]] || 'طلبك خدام'}
@@ -190,7 +200,7 @@ export default function Checkout() {
             </div>
             <div className="text-left shrink-0">
               <div className="font-black">{o.total} درهم</div>
-              <div className="text-jibaw font-bold text-sm">تتبّع ›</div>
+              <div className="text-jibaw font-black text-sm">تتبّع ›</div>
             </div>
           </a>
         ))}
@@ -200,10 +210,12 @@ export default function Checkout() {
 
   if (cart.length === 0) return (
     <div className="max-w-md mx-auto space-y-4">
-      <div className="bg-white rounded-2xl p-8 shadow text-center">
+      {errorToast}
+      <div className="bg-white rounded-[24px] p-8 shadow-sm border border-orange-100 text-center">
         <div className="text-5xl">🛒</div>
         <h2 className="text-xl font-black mt-2">سلة التسوق فارغة</h2>
-        <a href="/" className="block mt-4 bg-jibaw text-white py-3 rounded-xl font-bold">العودة إلى الطلب</a>
+        <p className="text-gray-500 font-bold text-sm mt-1">زيد شي حاجة و رجع هنا باش تكمل الطلب</p>
+        <a href="/" className="block mt-4 bg-[#F97316] text-white py-3.5 rounded-xl font-black">العودة إلى الطلب</a>
       </div>
       {myOrders.length > 0 && myOrdersBox}
     </div>
@@ -211,8 +223,9 @@ export default function Checkout() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-4">
-      <div className="bg-white rounded-2xl p-6 md:p-8 shadow">
-        <h2 className="text-2xl font-black">إتمام الطلب - بني ملال</h2>
+      {errorToast}
+      <div className="bg-white rounded-[24px] p-5 md:p-8 shadow-sm border border-orange-100">
+        <h2 className="text-2xl font-black">إتمام الطلب <span className="text-[#FF6B00]">- بني ملال</span></h2>
 
         {!isOpen && (
           <div className="mt-4 bg-[#FFF7ED] border border-orange-200 rounded-2xl p-4">
@@ -223,31 +236,44 @@ export default function Checkout() {
           </div>
         )}
 
-        <div className="mt-4 space-y-3">
+        <div className="mt-5 space-y-2.5">
           {cart.map((item, idx) => (
-            <div key={item.id || idx} className="flex justify-between items-center gap-3 border-b pb-3">
-              <div className="flex-1">
-                <div className="font-bold">{item.name}</div>
-                <div className="text-sm text-gray-500">{item.price} درهم × {item.qty || 1}</div>
+            <div key={item.id || idx} className="flex items-center gap-3 bg-[#FFF8F0] border border-orange-100 rounded-[20px] p-2.5">
+              {item.image_url
+                ? <img src={item.image_url} alt={item.name} className="w-16 h-16 rounded-2xl object-cover shrink-0" />
+                : <div className="w-16 h-16 rounded-2xl bg-[#FFE4C7] flex items-center justify-center text-3xl shrink-0">📦</div>}
+              <div className="flex-1 min-w-0">
+                <div className="font-black text-[15px] leading-tight line-clamp-2">{item.name}</div>
+                <div className="text-[13px] text-gray-500 font-bold mt-0.5">{item.price} درهم</div>
+                <div className="flex items-center gap-2 mt-2">
+                  <div className="flex items-center bg-white border border-orange-200 rounded-full overflow-hidden">
+                    <button type="button" onClick={() => changeQty(item.id, -1)} className="w-9 h-9 grid place-items-center cursor-pointer active:bg-orange-50">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="3" strokeLinecap="round" className="block"><path d="M5 12h14" /></svg>
+                    </button>
+                    <span className="font-black w-6 text-center text-sm leading-none">{item.qty || 1}</span>
+                    <button type="button" onClick={() => changeQty(item.id, 1)} className="w-9 h-9 grid place-items-center cursor-pointer active:bg-orange-50">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="3" strokeLinecap="round" className="block"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+                    </button>
+                  </div>
+                  <button type="button" onClick={() => removeItem(item.id)} className="text-red-500 font-black text-xs cursor-pointer">🗑️ مسح</button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => changeQty(item.id, -1)} className="w-8 h-8 border rounded-lg font-black">−</button>
-                <span className="font-bold w-5 text-center">{item.qty || 1}</span>
-                <button type="button" onClick={() => changeQty(item.id, 1)} className="w-8 h-8 border rounded-lg font-black">+</button>
-              </div>
-              <b className="w-20 text-left">{item.price * (item.qty || 1)} درهم</b>
-              <button type="button" onClick={() => removeItem(item.id)} className="text-red-500 font-bold text-xl px-1" title="حذف">×</button>
+              <b className="shrink-0 text-[#FF6B00] font-black">{item.price * (item.qty || 1)} <span className="text-xs">درهم</span></b>
             </div>
           ))}
-          <div className="flex justify-between"><span>رسوم التوصيل - بني ملال</span><b>10 درهم</b></div>
-          <div className="flex justify-between text-lg font-black"><span>المجموع</span><span className="text-jibaw">{total} درهم</span></div>
+
+          <div className="bg-orange-50 border border-orange-100 rounded-[20px] p-4 space-y-1.5">
+            <div className="flex justify-between font-bold text-gray-600"><span>المجموع الفرعي</span><b>{subtotal} درهم</b></div>
+            <div className="flex justify-between font-bold text-gray-600"><span>🛵 رسوم التوصيل - بني ملال</span><b>10 درهم</b></div>
+            <div className="flex justify-between text-lg font-black border-t border-orange-200 pt-2"><span>المجموع</span><span className="text-[#FF6B00]">{total} درهم</span></div>
+          </div>
         </div>
 
         <form onSubmit={submit} className="space-y-3 mt-6">
-          <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="الاسم الكامل *" className="w-full p-3 border rounded-xl" />
-          <input required type="tel" maxLength={10} inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value.replace(/[^0-9]/g, '') })} placeholder="رقم الهاتف - 0612345678 *" className="w-full p-3 border rounded-xl" />
-          <p className="text-xs text-gray-500 -mt-2">مثال: 0612345678 - الحد الأقصى 5 طلبات في الساعة لكل رقم</p>
-          <input value="بني ملال" disabled className="w-full p-3 border rounded-xl bg-gray-50" />
+          <h3 className="font-black text-lg">معلومات التوصيل</h3>
+          <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="الاسم الكامل *" className="w-full p-3 border border-orange-200 rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
+          <input type="tel" maxLength={10} inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value.replace(/[^0-9]/g, '') })} placeholder="رقم الهاتف - 0612345678 *" className="w-full p-3 border border-orange-200 rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
+          <input value="بني ملال" disabled className="w-full p-3 border border-orange-100 rounded-xl bg-gray-50 box-border" />
 
           <div>
             <p className="font-black text-sm mb-2">عنوان التوصيل</p>
@@ -263,11 +289,11 @@ export default function Checkout() {
           </div>
 
           {addressMode === 'address' ? (
-            <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="الحي / العنوان *" className="w-full p-3 border rounded-xl" />
+            <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="الحي / العنوان *" className="w-full p-3 border border-orange-200 rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
           ) : (
             <div className="space-y-2">
               {!location ? (
-                <button type="button" onClick={getLocation} disabled={locating} className="w-full py-4 rounded-xl font-black bg-gray-800 text-white cursor-pointer flex items-center justify-center gap-2">
+                <button type="button" onClick={getLocation} disabled={locating} className="w-full py-3.5 rounded-xl font-black bg-gray-800 text-white cursor-pointer flex items-center justify-center gap-2">
                   <img src={MAP_ICON} alt="الموقع" className="w-6 h-6 object-contain" />
                   {locating ? 'جارٍ تحديد موقعك...' : 'إرسال موقعي الحالي'}
                 </button>
@@ -288,24 +314,23 @@ export default function Checkout() {
                 </div>
               )}
               {locMsg && <p className="text-red-500 font-bold text-sm">{locMsg}</p>}
-              <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="تفاصيل إضافية: الطابق، لون الباب، علامة قريبة... (اختياري)" className="w-full p-3 border rounded-xl" />
+              <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="تفاصيل إضافية: الطابق، لون الباب، علامة قريبة... (اختياري)" className="w-full p-3 border border-orange-200 rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
             </div>
           )}
 
-          <input value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري)" className="w-full p-3 border rounded-xl" />
+          <input maxLength={100} value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري)" className="w-full p-3 border border-orange-200 rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
 
-          <div className="bg-orange-50 border-2 border-jibaw p-4 rounded-xl">
-            <div className="font-bold">الدفع عند الاستلام (نقداً)</div>
-            <div className="text-sm text-gray-500">
+          <div className="bg-orange-50 border-2 border-jibaw p-4 rounded-2xl">
+            <div className="font-black">الدفع عند الاستلام (نقداً)</div>
+            <div className="text-sm text-gray-500 font-bold">
               {isOpen
-                ? 'اضغط على «اطلب الآن»، وسنتصل بك لتأكيد الطلب'
-                : 'اضغط على «اطلب الآن»، وسنتصل بك عند فتحنا مع 09:00 لتأكيد الطلب'}
+                ? 'برك على «اطلب دابا»، وغادي نعيطو ليك باش نأكدو الطلب'
+                : 'برك على «اطلب دابا»، وغادي نعيطو ليك ملي نفتحو مع 09:00'}
             </div>
           </div>
 
-          {msg && <p className="text-red-500 font-bold">{msg}</p>}
-          <button disabled={loading} className="w-full bg-jibaw text-white py-4 rounded-xl font-black text-lg">
-            {loading ? 'جارٍ الإرسال...' : isOpen ? 'اطلب الآن ›' : 'اطلب الآن - غادي نعيطو ليك مع 09:00 ›'}
+          <button disabled={loading} className="w-full bg-[#F97316] text-white py-4 rounded-xl font-black text-lg cursor-pointer shadow-sm active:scale-[0.99] transition">
+            {loading ? 'كانصيفطو... ⏳' : isOpen ? `اطلب دابا - ${total} درهم ›` : 'اطلب دابا - غادي نعيطو ليك مع 09:00 ›'}
           </button>
         </form>
       </div>

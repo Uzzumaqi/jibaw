@@ -3,11 +3,15 @@ import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { getJibawStatus } from '../../horaires'
 
-function shortText(t, n = 2) {
-  if (!t) return ''
-  const words = t.trim().split(/\s+/)
-  if (words.length <= n) return t
-  return words.slice(0, n).join(' ') + '...'
+function cleanNote(note) {
+  if (!note) return ''
+  return note
+    .replace(/^Items:\s*/i, '🛒 الطلب: ')
+    .replace(/ \| 📍 Localisation: https?:\/\/\S+/g, '')
+    .replace(/ \| 🎙️ Vocal: https?:\/\/\S+/g, ' | 🎙️ صوت')
+    .replace(/ \| 📷 Photo: https?:\/\/\S+/g, ' | 📷 صورة')
+    .replace(/\s*\|\s*$/, '')
+    .trim()
 }
 
 export default function Track() {
@@ -16,6 +20,7 @@ export default function Track() {
   const [status, setStatus] = useState('new')
   const [isMakla, setIsMakla] = useState(true)
   const [orderNote, setOrderNote] = useState('')
+  const [orderTotal, setOrderTotal] = useState(null)
   const [expanded, setExpanded] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [isCancelled, setIsCancelled] = useState(false)
@@ -56,7 +61,8 @@ export default function Track() {
           return
         }
         if (found?.status) setStatus(found.status)
-        if (found?.note) setOrderNote(found.note)
+        if (found?.note) setOrderNote(cleanNote(found.note))
+        if (found?.total != null) setOrderTotal(found.total)
       }).catch(() => {})
     }
 
@@ -66,22 +72,22 @@ export default function Track() {
   }, [id])
 
   if (notFound) return (
-    <div className="max-w-3xl mx-auto bg-white rounded-3xl p-8 shadow text-center">
+    <div className="max-w-xl mx-auto bg-white rounded-[24px] p-8 shadow-sm border border-orange-100 text-center">
       <div className="text-6xl">🗑️</div>
       <h2 className="text-2xl font-black mt-3">هاد الطلب تم حذفه</h2>
-      <p className="text-gray-500 mt-2">الطلب رقم #JIB-{id.slice(0, 4)} - تم حذفه من طرف الإدارة - ولا يمكن تتبعه.</p>
-      <p className="text-sm text-gray-500 mt-1">إلا كان هادا خطأ - عيط لينا ف الواتساب.</p>
-      <a href="/" className="inline-block mt-6 bg-jibaw text-white px-8 py-3 rounded-xl font-bold">اطلب من جديد ›</a>
-      <a href="https://wa.me/212753731209" className="block mt-3 text-green-600 font-bold">واتساب - تواصل معانا</a>
+      <p className="text-gray-500 font-bold mt-2">الطلب رقم #JIB-{id.slice(0, 4)} تم حذفه من طرف الإدارة، ولا يمكن تتبعه.</p>
+      <p className="text-sm text-gray-500 font-bold mt-1">إلا كان هادا خطأ، عيط لينا ف الواتساب.</p>
+      <a href="/" className="block mt-6 bg-[#F97316] text-white py-3.5 rounded-xl font-black">اطلب من جديد ›</a>
+      <a href="https://wa.me/212753731209" className="block mt-3 text-green-600 font-black">واتساب - تواصل معانا</a>
     </div>
   )
 
   if (isCancelled) return (
-    <div className="max-w-3xl mx-auto bg-white rounded-3xl p-8 shadow text-center">
+    <div className="max-w-xl mx-auto bg-white rounded-[24px] p-8 shadow-sm border border-orange-100 text-center">
       <div className="text-6xl">❌</div>
       <h2 className="text-2xl font-black mt-3">هاد الطلب تم إلغاؤه</h2>
-      <p className="text-gray-500 mt-2">الطلب رقم #JIB-{id.slice(0, 4)} - تم إلغاؤه.</p>
-      <a href="/" className="inline-block mt-6 bg-jibaw text-white px-8 py-3 rounded-xl font-bold">اطلب من جديد ›</a>
+      <p className="text-gray-500 font-bold mt-2">الطلب رقم #JIB-{id.slice(0, 4)} تم إلغاؤه.</p>
+      <a href="/" className="block mt-6 bg-[#F97316] text-white py-3.5 rounded-xl font-black">اطلب من جديد ›</a>
     </div>
   )
 
@@ -91,78 +97,96 @@ export default function Track() {
   const isDelivered = status === 'delivered'
 
   const steps = [
-    { t: closedWaiting ? 'تم استلام الطلب' : 'تم تأكيد الطلب', done: true, time: closedWaiting ? 'غادي نعيطو ليك مع 09:00' : '' },
-    ...(isMakla ? [{ t: 'قيد التحضير في المطعم', done: isPreparing, time: isPreparing ? 'الآن' : '' }] : []),
-    { t: 'السائق في الطريق', done: isDelivering },
-    { t: 'تم التوصيل', done: isDelivered },
+    { icon: '📋', t: closedWaiting ? 'وصلنا طلبك' : 'تم تأكيد الطلب', sub: closedWaiting ? 'غادي نعيطو ليك مع 09:00' : 'غادي نعيطو ليك للتأكيد', done: true, current: status === 'new' },
+    ...(isMakla ? [{ icon: '👨‍🍳', t: 'كيتوجد دابا', sub: 'ف المطعم', done: isPreparing, current: status === 'preparing' }] : []),
+    { icon: '🛵', t: 'السائق في الطريق', sub: 'قريب يوصلك', done: isDelivering, current: status === 'delivering' },
+    { icon: '🎉', t: 'تم التوصيل', sub: 'بالصحة و الهنا', done: isDelivered, current: isDelivered },
   ]
 
   return (
-    <div className="max-w-3xl mx-auto bg-white rounded-3xl p-6 shadow overflow-hidden">
-      <div className="text-center">
-        <div className="text-6xl">
-          {closedWaiting ? '🌙' : (
-            <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping-bag.png" alt="Jibaw" className="h-16 md:h-16 w-auto object-contain m-auto" />
+    <div className="max-w-xl mx-auto space-y-4">
+      <div className="relative overflow-hidden rounded-[24px] border border-orange-200 bg-[linear-gradient(160deg,#FFE4C7_0%,#FFF1E0_50%,#FFFFFF_100%)] p-6 text-center shadow-sm">
+        <span className="absolute -top-14 -left-14 w-44 h-44 rounded-full bg-[#FF6B00]/10 pointer-events-none" />
+        <div className="relative">
+          {closedWaiting
+            ? <div className="text-6xl">🌙</div>
+            : <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping-bag.png" alt="Jibaw" className="h-16 w-auto object-contain m-auto" />}
+          <h2 className="text-2xl font-black mt-2">
+            {closedWaiting ? 'وصلنا طلبك، وحنا مسدودين دابا' : isDelivered ? 'توصل طلبك! بالصحة 🎉' : 'وصلنا طلبك! شكراً ليك'}
+          </h2>
+          <p className="text-gray-600 font-bold mt-1">
+            {closedWaiting
+              ? `طلب رقم #JIB-${id.slice(0, 4)} - غادي نعيطو ليك ملي نفتحو مع 09:00`
+              : isDelivered
+                ? `طلب رقم #JIB-${id.slice(0, 4)} - شكراً على ثقتك ف Jibaw`
+                : `طلب رقم #JIB-${id.slice(0, 4)} - غادي يوصلك في 25-30 دقيقة`}
+          </p>
+          {orderTotal != null && (
+            <span className="inline-block mt-3 bg-white border border-orange-200 rounded-full px-4 py-1.5 font-black text-[#FF6B00] shadow-sm">
+              المجموع: {orderTotal} درهم
+            </span>
           )}
         </div>
-        <h2 className="text-2xl font-black mt-2">
-          {closedWaiting ? 'وصلنا طلبك، وحنا مسدودين دابا' : 'تم استلام طلبك بنجاح! شكراً ليك'}
-        </h2>
-        <p className="text-gray-500">
-          {closedWaiting
-            ? `طلب رقم #JIB-${id.slice(0, 4)} - غادي نعيطو ليك ملي نفتحو مع 09:00 باش نأكدو الطلب`
-            : `طلب رقم #JIB-${id.slice(0, 4)} - غادي يوصلك في 25-30 دقيقة`}
-        </p>
       </div>
 
       {closedWaiting && (
-        <div className="mt-5 bg-[#FFF7ED] border border-orange-200 rounded-2xl p-4 text-center">
+        <div className="bg-[#FFF7ED] border border-orange-200 rounded-[24px] p-4 text-center">
           <p className="font-black">🕘 كنفتحو مع 09:00</p>
-          <p className="text-sm font-bold text-gray-600 mt-1">
-            خلي التيليفون حداك، غادي نعيطو ليك للتأكيد قبل ما نبداو الطلب ديالك.
-          </p>
+          <p className="text-sm font-bold text-gray-600 mt-1">خلي التيليفون حداك، غادي نعيطو ليك للتأكيد قبل ما نبداو الطلب ديالك.</p>
         </div>
       )}
 
       {orderNote && (
-        <div className="mt-6 bg-orange-50 border border-orange-200 rounded-2xl p-4 overflow-hidden break-words">
-          <b className="text-sm text-gray-600">شنو طلبتي:</b>
-          <p className="font-bold break-words mt-1">
-            <span className={expanded ? 'whitespace-normal break-words' : 'whitespace-nowrap overflow-hidden text-ellipsis inline-block max-w-full align-bottom'}>
-              {expanded ? orderNote : shortText(orderNote, 2)}
-            </span>
-            {orderNote.trim().split(/\s+/).length > 2 && (
-              <button onClick={() => setExpanded(!expanded)} className="text-jibaw text-xs font-bold mr-1">
-                {expanded ? ' ▲ أقل' : ' ▼ المزيد'}
-              </button>
-            )}
-          </p>
+        <div className="bg-white border border-orange-100 rounded-[24px] p-4 shadow-sm">
+          <b className="text-sm text-gray-500">شنو طلبتي:</b>
+          <p className={`font-black break-words mt-1 ${expanded ? '' : 'line-clamp-2'}`}>{orderNote}</p>
+          {orderNote.length > 60 && (
+            <button type="button" onClick={() => setExpanded(!expanded)} className="text-[#FF6B00] text-xs font-black mt-1 cursor-pointer">
+              {expanded ? '▲ أقل' : '▼ المزيد'}
+            </button>
+          )}
         </div>
       )}
 
       {!closedWaiting && (
-        <div className="h-64 bg-green-100 rounded-2xl mt-6 relative flex items-center justify-center overflow-hidden">
+        <div className="h-44 bg-green-100 rounded-[24px] relative flex items-center justify-center overflow-hidden border border-orange-100">
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/map.png" alt="Beni Mellal" className="absolute inset-0 w-full h-full object-cover opacity-70" />
-          <div className="relative bg-white px-4 py-2 rounded-full shadow font-bold">
-            {isDelivered ? '✅ تم التوصيل' : isDelivering ? '🛵 إلياس - في الطريق إليك' : '📦 كانوجدو الطلب ديالك'}
+          <div className="relative bg-white px-4 py-2 rounded-full shadow font-black text-sm">
+            {isDelivered ? '✅ تم التوصيل' : isDelivering ? '🛵 السائق في الطريق إليك' : '📦 كانوجدو الطلب ديالك'}
           </div>
         </div>
       )}
 
-      <div className="mt-6 space-y-3">
-        {steps.map((s, i) => (
-          <div key={i} className="flex gap-3 items-center">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0 ${s.done ? 'bg-green-500' : 'bg-gray-300'}`}>{s.done ? '✓' : i + 1}</div>
-            <div className="font-bold">{s.t}</div>
-            <div className="text-sm text-gray-500">{s.time || 'قريباً'}</div>
-          </div>
-        ))}
+      <div className="bg-white border border-orange-100 rounded-[24px] p-5 shadow-sm">
+        <h3 className="font-black text-lg mb-4">فين وصل طلبك؟</h3>
+        <div>
+          {steps.map((s, i) => (
+            <div key={i} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <span className={`w-11 h-11 shrink-0 rounded-full grid place-items-center text-lg border-2 ${s.done ? 'bg-green-500 border-green-500 text-white' : 'bg-gray-50 border-gray-200 grayscale opacity-60'} ${s.current && !isDelivered ? 'ring-4 ring-green-100' : ''}`}>
+                  {s.done && !s.current ? (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M20 6L9 17l-5-5" /></svg>
+                  ) : s.icon}
+                </span>
+                {i < steps.length - 1 && (
+                  <span className={`w-1 flex-1 min-h-6 rounded-full my-1 ${steps[i + 1].done ? 'bg-green-500' : 'bg-gray-200'}`} />
+                )}
+              </div>
+              <div className="pb-5 min-w-0">
+                <div className={`font-black leading-tight ${s.done ? 'text-[#14213D]' : 'text-gray-400'}`}>{s.t}</div>
+                <div className="text-[13px] font-bold text-gray-500 mt-0.5">{s.current && !isDelivered ? 'دابا...' : s.done ? s.sub : 'قريباً'}</div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div className="flex gap-3 mt-6">
-        <a href="https://wa.me/212753731209" className="flex-1 bg-green-500 text-white text-center py-3 rounded-xl font-bold">واتساب - تواصل معانا</a>
-        <a href="tel:0753731209" className="flex-1 bg-jibaw text-white text-center py-3 rounded-xl font-bold">اتصل بينا 📞</a>
+      <div className="grid grid-cols-2 gap-3">
+        <a href="https://wa.me/212753731209" className="bg-green-500 text-white text-center py-3.5 rounded-2xl font-black shadow-sm">واتساب 💬</a>
+        <a href="tel:0753731209" className="bg-[#F97316] text-white text-center py-3.5 rounded-2xl font-black shadow-sm">عيط لينا 📞</a>
       </div>
+
+      <a href="/" className="block text-center font-black text-[#FF6B00] py-1">رجع للرئيسية ›</a>
     </div>
   )
 }
