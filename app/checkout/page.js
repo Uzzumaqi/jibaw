@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { getJibawStatus } from '../horaires'
 
 const MAP_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/map.png'
+const STATUS_LABELS = { new: 'وصلنا طلبك', preparing: 'كيتوجد دابا', delivering: 'ف الطريق ليك 🛵' }
 
 export default function Checkout() {
   const [cart, setCart] = useState([])
@@ -10,6 +11,7 @@ export default function Checkout() {
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
   const [myOrders, setMyOrders] = useState([])
+  const [orderStatus, setOrderStatus] = useState({})
   const [addressMode, setAddressMode] = useState('address')
   const [location, setLocation] = useState(null)
   const [locating, setLocating] = useState(false)
@@ -26,13 +28,14 @@ export default function Checkout() {
   useEffect(() => {
     const saved = localStorage.getItem('jibaw_cart')
     if (saved) setCart(JSON.parse(saved))
-
     const old = JSON.parse(localStorage.getItem('jibaw_my_orders') || '[]')
     setMyOrders(old)
-
     if (old.length > 0) {
       fetch('/api/orders').then(r => r.json()).then(list => {
         const arr = Array.isArray(list) ? list : list.orders || []
+        const statusMap = {}
+        arr.forEach(o => { statusMap[o.id] = o.status })
+        setOrderStatus(statusMap)
         const stillActive = old.filter(myO => {
           const real = arr.find(o => o.id === myO.id)
           return real && real.status !== 'delivered' && real.status !== 'cancelled'
@@ -49,6 +52,20 @@ export default function Checkout() {
     }
   }, [])
 
+  useEffect(() => {
+    if (window.location.hash !== '#my-orders') return
+    if (!myOrders.length) return
+    const timers = [100, 500, 1000].map(delay =>
+      setTimeout(() => {
+        const el = document.getElementById('my-orders')
+        if (!el) return
+        const y = el.getBoundingClientRect().top + window.scrollY - 90
+        window.scrollTo({ top: y, behavior: 'smooth' })
+      }, delay)
+    )
+    return () => timers.forEach(clearTimeout)
+  }, [myOrders.length, cart.length])
+
   function saveCart(next) {
     setCart(next)
     localStorage.setItem('jibaw_cart', JSON.stringify(next))
@@ -56,16 +73,11 @@ export default function Checkout() {
   }
 
   function removeItem(id) {
-    const next = cart.filter(i => i.id !== id)
-    saveCart(next)
+    saveCart(cart.filter(i => i.id !== id))
   }
 
   function changeQty(id, delta) {
-    const next = cart.map(i => {
-      if (i.id !== id) return i
-      const newQty = (i.qty || 1) + delta
-      return { ...i, qty: newQty }
-    }).filter(i => i.qty > 0)
+    const next = cart.map(i => i.id === id ? { ...i, qty: (i.qty || 1) + delta } : i).filter(i => i.qty > 0)
     saveCart(next)
   }
 
@@ -79,11 +91,7 @@ export default function Checkout() {
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       pos => {
-        setLocation({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: Math.round(pos.coords.accuracy),
-        })
+        setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy) })
         setLocating(false)
       },
       () => {
@@ -100,35 +108,29 @@ export default function Checkout() {
     e.preventDefault()
     setMsg('')
     setLoading(true)
-
     let cleanPhone = form.phone.replace(/[\s\-\.]/g, '')
     if (cleanPhone.startsWith('+212')) cleanPhone = '0' + cleanPhone.slice(4)
     if (cleanPhone.startsWith('212')) cleanPhone = '0' + cleanPhone.slice(3)
-
     if (!/^0[567]\d{8}$/.test(cleanPhone)) {
       setMsg('رقم الهاتف غير صحيح - يجب أن يبدأ بـ 06 / 07 / 05 وأن يتكون من 10 أرقام - مثال: 0612345678')
       setLoading(false)
       return
     }
-
     if (addressMode === 'address' && !form.address.trim()) {
       setMsg('يرجى كتابة الحي / العنوان')
       setLoading(false)
       return
     }
-
     if (addressMode === 'gps' && !location) {
       setMsg('يرجى إرسال موقعك أولاً، أو اختيار كتابة العنوان')
       setLoading(false)
       return
     }
-
     const itemsText = cart.map(i => `${i.name} x${i.qty || 1}`).join(', ')
     const mapsLink = location ? `https://www.google.com/maps?q=${location.lat},${location.lng}` : ''
     const finalAddress = addressMode === 'gps'
       ? `الموقع الجغرافي${form.address.trim() ? ' - ' + form.address.trim() : ''}`
       : form.address.trim()
-
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
@@ -142,31 +144,25 @@ export default function Checkout() {
           website: ''
         })
       })
-
       const text = await res.text()
       let data = {}
       try { data = text ? JSON.parse(text) : {} } catch { data = {} }
-
       if (!res.ok) {
         setMsg(data.error || 'حدث خطأ - حاول مرة أخرى')
         setLoading(false)
         return
       }
-
       if (!data.order?.id) {
         setMsg('تم تسجيل الطلب، لكن لم نجد المعرف - تحقق من لوحة التحكم')
         setLoading(false)
         return
       }
-
       const branches = [...new Set(cart.map(i => i.branch))]
       localStorage.setItem('jibaw_last_branches', JSON.stringify(branches))
       localStorage.setItem('jibaw_last_order_id', data.order.id)
-
       const oldOrders = JSON.parse(localStorage.getItem('jibaw_my_orders') || '[]')
       oldOrders.unshift({ id: data.order.id, total: total, date: new Date().toISOString() })
       localStorage.setItem('jibaw_my_orders', JSON.stringify(oldOrders.slice(0, 10)))
-
       localStorage.removeItem('jibaw_cart')
       window.dispatchEvent(new Event('cart-updated'))
       window.location.href = `/track/${data.order.id}`
@@ -176,6 +172,32 @@ export default function Checkout() {
     }
   }
 
+  const myOrdersBox = (
+    <div id="my-orders" className="bg-white rounded-2xl p-6 shadow scroll-mt-24">
+      <h3 className="font-black text-lg">📦 طلباتي - تتبّع طلبك</h3>
+      <p className="text-sm text-gray-500">اضغط على أي طلب لمعرفة حالته</p>
+      <div className="space-y-2 mt-3">
+        {myOrders.map((o, idx) => (
+          <a key={o.id} href={`/track/${o.id}`} className="flex justify-between items-center border rounded-xl p-3 hover:bg-orange-50">
+            <div>
+              <div className="font-bold">طلب #{o.id.slice(0, 4)} {idx === 0 ? '• الأحدث' : ''}</div>
+              <div className="text-xs text-gray-500">{new Date(o.date).toLocaleString('ar-MA')}</div>
+              {orderStatus[o.id] && (
+                <div className="text-xs font-black text-green-600 mt-0.5">
+                  {STATUS_LABELS[orderStatus[o.id]] || 'طلبك خدام'}
+                </div>
+              )}
+            </div>
+            <div className="text-left shrink-0">
+              <div className="font-black">{o.total} درهم</div>
+              <div className="text-jibaw font-bold text-sm">تتبّع ›</div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  )
+
   if (cart.length === 0) return (
     <div className="max-w-md mx-auto space-y-4">
       <div className="bg-white rounded-2xl p-8 shadow text-center">
@@ -183,27 +205,7 @@ export default function Checkout() {
         <h2 className="text-xl font-black mt-2">سلة التسوق فارغة</h2>
         <a href="/" className="block mt-4 bg-jibaw text-white py-3 rounded-xl font-bold">العودة إلى الطلب</a>
       </div>
-
-      {myOrders.length > 0 && (
-        <div className="bg-white rounded-2xl p-6 shadow">
-          <h3 className="font-black text-lg">📦 طلباتي - تتبّع طلبك</h3>
-          <p className="text-sm text-gray-500">اضغط على أي طلب لمعرفة حالته</p>
-          <div className="space-y-2 mt-3">
-            {myOrders.map((o, idx) => (
-              <a key={o.id} href={`/track/${o.id}`} className="flex justify-between items-center border rounded-xl p-3 hover:bg-orange-50">
-                <div>
-                  <div className="font-bold">طلب #{o.id.slice(0, 4)} {idx === 0 ? '• الأحدث' : ''}</div>
-                  <div className="text-xs text-gray-500">{new Date(o.date).toLocaleString('ar-MA')}</div>
-                </div>
-                <div className="text-left">
-                  <div className="font-black">{o.total} درهم</div>
-                  <div className="text-jibaw font-bold text-sm">تتبّع ›</div>
-                </div>
-              </a>
-            ))}
-          </div>
-        </div>
-      )}
+      {myOrders.length > 0 && myOrdersBox}
     </div>
   )
 
@@ -228,18 +230,13 @@ export default function Checkout() {
                 <div className="font-bold">{item.name}</div>
                 <div className="text-sm text-gray-500">{item.price} درهم × {item.qty || 1}</div>
               </div>
-
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => changeQty(item.id, -1)} className="w-8 h-8 border rounded-lg font-black">−</button>
                 <span className="font-bold w-5 text-center">{item.qty || 1}</span>
                 <button type="button" onClick={() => changeQty(item.id, 1)} className="w-8 h-8 border rounded-lg font-black">+</button>
               </div>
-
               <b className="w-20 text-left">{item.price * (item.qty || 1)} درهم</b>
-
-              <button type="button" onClick={() => removeItem(item.id)} className="text-red-500 font-bold text-xl px-1" title="حذف">
-                ×
-              </button>
+              <button type="button" onClick={() => removeItem(item.id)} className="text-red-500 font-bold text-xl px-1" title="حذف">×</button>
             </div>
           ))}
           <div className="flex justify-between"><span>رسوم التوصيل - بني ملال</span><b>10 درهم</b></div>
@@ -313,25 +310,7 @@ export default function Checkout() {
         </form>
       </div>
 
-      {myOrders.length > 0 && (
-        <div className="bg-white rounded-2xl p-6 shadow">
-          <h3 className="font-black text-lg">📦 طلباتي السابقة - تتبّع طلبك</h3>
-          <div className="space-y-2 mt-3">
-            {myOrders.map((o, idx) => (
-              <a key={o.id} href={`/track/${o.id}`} className="flex justify-between items-center border rounded-xl p-3 hover:bg-orange-50">
-                <div>
-                  <div className="font-bold">طلب #{o.id.slice(0, 4)} {idx === 0 ? '• الأحدث' : ''}</div>
-                  <div className="text-xs text-gray-500">{new Date(o.date).toLocaleString('ar-MA')}</div>
-                </div>
-                <div className="text-left">
-                  <div className="font-black">{o.total} درهم</div>
-                  <div className="text-jibaw font-bold text-sm">تتبّع ›</div>
-                </div>
-              </a>
-            ))}
-          </div>
-        </div>
-      )}
+      {myOrders.length > 0 && myOrdersBox}
     </div>
   )
 }

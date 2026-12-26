@@ -45,6 +45,9 @@ export default function BranchPage() {
   const [q, setQ] = useState('')
   const [favs, setFavs] = useState([])
   const [favOnly, setFavOnly] = useState(false)
+  const [showFilter, setShowFilter] = useState(false)
+  const [sort, setSort] = useState('newest')
+  const [showMode, setShowMode] = useState('all')
   const [imgIdx, setImgIdx] = useState({})
   const [showForm, setShowForm] = useState(false)
   const [sending, setSending] = useState(false)
@@ -58,6 +61,7 @@ export default function BranchPage() {
   const info = BRANCHES[branch] || { title: branch, emoji: '📦', sell: 'بيع حاجتك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' }
   const showRating = branch !== 'saydaliya'
   const showSell = branch !== 'saydaliya'
+  const filterActive = sort !== 'newest' || showMode !== 'all'
 
   useEffect(() => {
     load()
@@ -88,11 +92,26 @@ export default function BranchPage() {
 
   const categories = useMemo(() => [...new Set(items.map(i => i.category).filter(Boolean))], [items])
 
-  const filtered = items.filter(i =>
-    (!favOnly || favs.includes(i.id)) &&
-    (selectedCat === 'all' || i.category === selectedCat) &&
-    (!q.trim() || i.name.toLowerCase().includes(q.trim().toLowerCase()))
-  )
+  const filtered = useMemo(() => {
+    const query = q.trim().toLowerCase()
+    const list = items.filter(i =>
+      (!favOnly || favs.includes(i.id)) &&
+      (showMode !== 'fav' || favs.includes(i.id)) &&
+      (showMode !== 'rated' || ratingsMap[i.id]) &&
+      (selectedCat === 'all' || i.category === selectedCat) &&
+      (!query ||
+        i.name?.toLowerCase().includes(query) ||
+        i.description?.toLowerCase().includes(query) ||
+        i.seller_name?.toLowerCase().includes(query) ||
+        (CATEGORY_LABELS[i.category] || '').includes(query))
+    )
+    return [...list].sort((a, b) => {
+      if (sort === 'cheap') return Number(a.price || 0) - Number(b.price || 0)
+      if (sort === 'expensive') return Number(b.price || 0) - Number(a.price || 0)
+      if (showMode === 'rated') return (ratingsMap[b.id]?.avg || 0) - (ratingsMap[a.id]?.avg || 0)
+      return new Date(b.created_at || 0) - new Date(a.created_at || 0)
+    })
+  }, [items, q, favOnly, favs, selectedCat, sort, showMode, ratingsMap])
 
   function toggleFav(id) {
     setFavs(prev => {
@@ -159,6 +178,7 @@ export default function BranchPage() {
   }
 
   const inputCls = "w-full bg-white rounded-2xl px-4 py-3.5 font-bold text-right outline-none shadow-sm placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00]"
+  const chipCls = active => `px-4 py-2 rounded-full font-black text-sm cursor-pointer border ${active ? 'bg-[#FF6B00] text-white border-[#FF6B00]' : 'bg-white text-gray-700 border-gray-200'}`
 
   return (
     <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5 w-full max-w-full box-border">
@@ -181,10 +201,41 @@ export default function BranchPage() {
         </div>
       )}
 
-      <div className="flex items-center gap-2 bg-white rounded-2xl px-3 py-2 mt-4 shadow-sm border border-orange-100">
-        <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/search%20(1).png" alt="بحث" className="shrink-0 w-5 h-5 object-contain" />
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder={`قلب في ${info.title}...`} className="flex-1 min-w-0 outline-none font-bold text-sm placeholder:text-gray-400" />
+      <div className="flex items-center gap-2 mt-4">
+        <div className="flex items-center gap-2 bg-white rounded-2xl px-3 py-2 shadow-sm border border-orange-100 flex-1 min-w-0">
+          <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/search%20(1).png" alt="بحث" className="shrink-0 w-5 h-5 object-contain" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder={`قلب في ${info.title}...`} className="flex-1 min-w-0 outline-none font-bold text-sm placeholder:text-gray-400" />
+          {q && <button type="button" onClick={() => setQ('')} className="shrink-0 w-6 h-6 rounded-full bg-gray-100 text-gray-500 font-black text-xs cursor-pointer">✕</button>}
+        </div>
+        <button type="button" onClick={() => setShowFilter(!showFilter)} aria-label="فلتر" className={`relative shrink-0 w-11 h-11 rounded-2xl grid place-items-center shadow-sm cursor-pointer active:scale-95 transition ${showFilter || filterActive ? 'bg-[#FF6B00] text-white' : 'bg-white text-gray-700 border border-orange-100'}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2" fill="white"/><circle cx="9" cy="17" r="2.2" fill="white"/></svg>
+          {filterActive && <span className="absolute -top-1 -left-1 w-3 h-3 rounded-full bg-green-500 border-2 border-white" />}
+        </button>
       </div>
+
+      {showFilter && (
+        <div className="bg-white rounded-2xl border border-orange-100 shadow-sm p-4 mt-2 space-y-4">
+          <div>
+            <p className="font-black text-sm mb-2">رتّب بالثمن</p>
+            <div className="flex gap-2 flex-wrap">
+              <button type="button" onClick={() => setSort('newest')} className={chipCls(sort === 'newest')}>الأحدث</button>
+              <button type="button" onClick={() => setSort('cheap')} className={chipCls(sort === 'cheap')}>الأرخص</button>
+              <button type="button" onClick={() => setSort('expensive')} className={chipCls(sort === 'expensive')}>الأغلى</button>
+            </div>
+          </div>
+          <div>
+            <p className="font-black text-sm mb-2">إظهار</p>
+            <div className="flex gap-2 flex-wrap">
+              <button type="button" onClick={() => { setShowMode('all'); setFavOnly(false) }} className={chipCls(showMode === 'all')}>الكل</button>
+              <button type="button" onClick={() => setShowMode('fav')} className={chipCls(showMode === 'fav')}>المفضلة ❤️</button>
+              <button type="button" onClick={() => setShowMode('rated')} className={chipCls(showMode === 'rated')}>الأعلى تقييماً ⭐</button>
+            </div>
+          </div>
+          {filterActive && (
+            <button type="button" onClick={() => { setSort('newest'); setShowMode('all'); setFavOnly(false) }} className="text-red-500 font-black text-sm cursor-pointer">مسح الفلتر ✕</button>
+          )}
+        </div>
+      )}
 
       <div className="flex gap-1.5 mt-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button type="button" onClick={() => { setSelectedCat('all'); setFavOnly(false) }} className={`shrink-0 px-3 py-1.5 md:px-4 md:py-2 rounded-full font-black text-xs md:text-sm cursor-pointer shadow-sm ${selectedCat === 'all' && !favOnly ? 'bg-[#FF6B00] text-white' : 'bg-white text-gray-800 border border-orange-100'}`}>
@@ -206,8 +257,8 @@ export default function BranchPage() {
       : filtered.length === 0 ? (
         <div className="bg-white rounded-2xl p-8 text-center mt-4 border border-orange-100">
           <div className="text-5xl">{info.emoji}</div>
-          <p className="font-black mt-2">{favOnly ? 'ما درتي قلب لحتى حاجة' : 'ما كاين حتى حاجة هنا دابا'}</p>
-          <p className="text-gray-500 text-sm font-bold">{favOnly ? 'برك على القلب فوق أي حاجة عجباتك و غادي تبان ليك هنا' : 'كون نتا لول لي يبيع حاجتو'}</p>
+          <p className="font-black mt-2">{favOnly || showMode === 'fav' ? 'ما درتي قلب لحتى حاجة' : q ? `ما لقينا والو على "${q}"` : 'ما كاين حتى حاجة هنا دابا'}</p>
+          <p className="text-gray-500 text-sm font-bold">{favOnly || showMode === 'fav' ? 'برك على القلب فوق أي حاجة عجباتك و غادي تبان ليك هنا' : 'كون نتا لول لي يبيع حاجتو'}</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4 mt-4">
@@ -231,11 +282,9 @@ export default function BranchPage() {
                   ) : (
                     <Link href={`/${branch}/${item.id}`} className="flex w-full h-32 md:h-44 items-center justify-center text-6xl bg-[#FFE4C7]">{info.emoji}</Link>
                   )}
-
                   <button type="button" onClick={() => toggleFav(item.id)} className="absolute top-2 left-2 w-8 h-8 bg-white rounded-full grid place-items-center shadow cursor-pointer">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill={isFav ? '#EF4444' : 'none'} stroke={isFav ? '#EF4444' : '#4B5563'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
                   </button>
-
                   {imgs.length > 1 && (
                     <>
                       <span className="absolute top-2 right-2 bg-black/50 text-white text-[11px] font-black px-2 py-0.5 rounded-full">{idx + 1}/{imgs.length}</span>
@@ -245,7 +294,6 @@ export default function BranchPage() {
                     </>
                   )}
                 </div>
-
                 <div className="p-2.5 md:p-3 text-right">
                   <Link href={`/${branch}/${item.id}`} className="block">
                     <div className="font-black text-sm md:text-[15px] truncate">{item.name}</div>
@@ -284,7 +332,6 @@ export default function BranchPage() {
             <span className="inline-block mt-3 bg-white text-[#FF6B00] font-black text-sm px-5 py-2 rounded-full">بيع دابا</span>
           </button>
         )}
-
         <Link href="/ay-haja" className="bg-[#FFF7ED] border-2 border-dashed border-[#F97316] rounded-[24px] p-4 text-center block min-w-0">
           <div className="text-4xl">🤔</div>
           <div className="font-black text-base md:text-lg mt-1">ما لقيتيش داكشي اللي بغيتي؟</div>
@@ -311,7 +358,6 @@ export default function BranchPage() {
                     <h2 className="font-black text-2xl md:text-3xl text-[#14213D]">{info.sell} في <span className="text-[#FF6B00]">Jibaw</span> {info.emoji}</h2>
                     <p className="font-bold text-gray-600 mt-1">حط صور، حدد الثمن، وحنا نتكلفو بالتوصيل!</p>
                   </div>
-
                   <div className="grid grid-cols-3 gap-2">
                     <div className="col-span-1 row-span-2 relative">
                       <button type="button" onClick={() => fileRef.current?.click()} className="relative bg-white rounded-3xl overflow-hidden min-h-[180px] w-full h-full border-4 border-white shadow cursor-pointer block">
@@ -321,9 +367,7 @@ export default function BranchPage() {
                           <span className="absolute bottom-2 right-2 left-2 bg-white/95 rounded-full text-xs font-black py-1">📷 الصورة الرئيسية</span>
                         </> : <span className="flex flex-col items-center justify-center h-full gap-2 font-black text-gray-600"><span className="w-11 h-11 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-2xl">+</span>الصورة الرئيسية</span>}
                       </button>
-                      {photos[0] && (
-                        <button type="button" onClick={() => removePhoto(0)} className="absolute top-2 left-2 w-7 h-7 bg-red-500 text-white rounded-full font-black text-sm cursor-pointer shadow z-10">✕</button>
-                      )}
+                      {photos[0] && <button type="button" onClick={() => removePhoto(0)} className="absolute top-2 left-2 w-7 h-7 bg-red-500 text-white rounded-full font-black text-sm cursor-pointer shadow z-10">✕</button>}
                     </div>
                     {[1, 2, 3, 4].map(i => (
                       <div key={i} className="relative">
@@ -331,15 +375,12 @@ export default function BranchPage() {
                           {photos[i] ? <img src={URL.createObjectURL(photos[i])} alt="صورة" className="absolute inset-0 w-full h-full object-cover" />
                           : <span className="flex flex-col items-center justify-center h-full gap-1 text-xs font-black text-gray-600"><span className="w-8 h-8 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-xl">+</span>زيد صورة</span>}
                         </button>
-                        {photos[i] && (
-                          <button type="button" onClick={() => removePhoto(i)} className="absolute top-1.5 left-1.5 w-6 h-6 bg-red-500 text-white rounded-full font-black text-xs cursor-pointer shadow z-10">✕</button>
-                        )}
+                        {photos[i] && <button type="button" onClick={() => removePhoto(i)} className="absolute top-1.5 left-1.5 w-6 h-6 bg-red-500 text-white rounded-full font-black text-xs cursor-pointer shadow z-10">✕</button>}
                       </div>
                     ))}
                   </div>
                   <p className="text-center text-xs font-bold text-gray-500">ⓘ زيد حتى 5 صور {photos.length > 0 && `(${photos.length}/5)`}</p>
                   <input ref={fileRef} type="file" accept="image/*" multiple onChange={onPhoto} className="hidden" />
-
                   <div>
                     <label className="font-black block mb-2">شنو كتبيع؟</label>
                     <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="اسم المنتج :" className={inputCls} />

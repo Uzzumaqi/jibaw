@@ -663,7 +663,7 @@ export default function Home() {
       </section>
 
       <section className="rounded-[24px] mt-4 p-3 md:p-8 w-full max-w-full box-border bg-[linear-gradient(180deg,#FFF7ED_0%,#FFFFFF_100%)] border border-orange-100 shadow-sm">
-        <h2 className="text-2xl md:text-3xl font-black text-center mb-1">شنو بغيتي اليوم؟ 🤔</h2>
+        <h2 className="text-2xl md:text-3xl font-black text-center mb-1">شنو بغيتي اليوم؟ </h2>
         <p className="text-center text-gray-500 font-bold mb-5">ختار شنو بغيتي و حنا نجيبوه ليك لباب دارك</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3">
           {cats.map((c) => (
