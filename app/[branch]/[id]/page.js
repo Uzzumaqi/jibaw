@@ -3,6 +3,9 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { getJibawStatus } from '../../horaires'
+
+const MAP_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/map.png'
 
 const BRANCHES = {
   makla: { title: 'الأكل', emoji: '🍲' },
@@ -34,11 +37,23 @@ export default function ProductPage() {
   const [buyForm, setBuyForm] = useState({ name: '', phone: '', address: '', note: '' })
   const [buyMsg, setBuyMsg] = useState('')
   const [buying, setBuying] = useState(false)
+  const [isOpen, setIsOpen] = useState(true)
+  const [addressMode, setAddressMode] = useState('address')
+  const [location, setLocation] = useState(null)
+  const [locating, setLocating] = useState(false)
+  const [locMsg, setLocMsg] = useState('')
   const info = BRANCHES[branch] || { title: branch, emoji: '📦' }
   const showRating = branch !== 'saydaliya'
   const scrollRef = useRef(null)
   const similarRef = useRef(null)
   const cartTimerRef = useRef(null)
+
+  useEffect(() => {
+    const update = () => setIsOpen(getJibawStatus().isOpen)
+    update()
+    const t = setInterval(update, 60000)
+    return () => clearInterval(t)
+  }, [])
 
   function goTo(i) {
     const el = scrollRef.current
@@ -47,6 +62,31 @@ export default function ProductPage() {
 
   function scrollSimilar(dir) {
     similarRef.current?.scrollBy({ left: dir, behavior: 'smooth' })
+  }
+
+  function getLocation() {
+    setLocMsg('')
+    if (!navigator.geolocation) {
+      setLocMsg('خدمة تحديد الموقع غير متوفرة على هذا الجهاز، يرجى كتابة العنوان يدوياً')
+      setAddressMode('address')
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setLocation({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: Math.round(pos.coords.accuracy),
+        })
+        setLocating(false)
+      },
+      () => {
+        setLocating(false)
+        setLocMsg('تعذّر تحديد موقعك، يرجى السماح بالوصول إلى الموقع أو كتابة العنوان يدوياً')
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    )
   }
 
   useEffect(() => { load() }, [branch, id])
@@ -132,6 +172,20 @@ export default function ProductPage() {
       setBuyMsg('رقم الهاتف غير صحيح - مثال: 0612345678')
       return
     }
+    if (addressMode === 'address' && !buyForm.address.trim()) {
+      setBuyMsg('يرجى كتابة الحي / العنوان')
+      return
+    }
+    if (addressMode === 'gps' && !location) {
+      setBuyMsg('يرجى إرسال موقعك أولاً، أو اختيار كتابة العنوان')
+      return
+    }
+
+    const mapsLink = location ? `https://www.google.com/maps?q=${location.lat},${location.lng}` : ''
+    const finalAddress = addressMode === 'gps'
+      ? `الموقع الجغرافي${buyForm.address.trim() ? ' - ' + buyForm.address.trim() : ''}`
+      : buyForm.address.trim()
+
     const total = item.price * qty + 10
     setBuying(true)
     try {
@@ -141,8 +195,8 @@ export default function ProductPage() {
         body: JSON.stringify({
           name: buyForm.name,
           phone,
-          address: buyForm.address,
-          note: `Items: ${item.name} x${qty} | ${buyForm.note}`,
+          address: finalAddress,
+          note: `Items: ${item.name} x${qty} | ${buyForm.note}${mapsLink ? ` | 📍 Localisation: ${mapsLink}` : ''}`,
           total,
           website: '',
         }),
@@ -296,10 +350,14 @@ export default function ProductPage() {
           </div>
 
           <button type="button" onClick={() => setShowBuy(true)} className="w-full h-[52px] flex items-center justify-center gap-2 whitespace-nowrap bg-[#FF6B00] text-white font-black text-base md:text-lg rounded-2xl cursor-pointer shadow-lg shadow-orange-200 mt-3 transition-transform duration-150 active:scale-[0.98]">
-            ⚡ شري دابا - {buyTotal} درهم
+            {isOpen ? `⚡ شري دابا - ${buyTotal} درهم` : `🌙 طلب دابا - ${buyTotal} درهم`}
           </button>
 
-          <p className="text-center text-xs font-bold text-gray-500 mt-3">🛵 التوصيل 10 درهم لباب دارك ف بني ملال - الدفع عند الاستلام</p>
+          <p className="text-center text-xs font-bold text-gray-500 mt-3">
+            {isOpen
+              ? '🛵 التوصيل 10 درهم لباب دارك ف بني ملال - الدفع عند الاستلام'
+              : '🌙 حنا مسدودين دابا، كنفتحو مع 09:00 - غادي نعيطو ليك ملي نفتحو'}
+          </p>
         </div>
       </div>
 
@@ -365,9 +423,18 @@ export default function ProductPage() {
                 <button type="button" onClick={() => setShowBuy(false)} className="absolute left-0 top-0 w-9 h-9 bg-white rounded-full grid place-items-center font-black text-gray-500 cursor-pointer shadow-sm">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="block"><path d="M18 6L6 18" /><path d="M6 6l12 12" /></svg>
                 </button>
-                <h2 className="font-black text-2xl text-[#14213D]">⚡ شري دابا</h2>
-                <p className="font-bold text-gray-600 mt-1">عمّر المعلومات و حنا نعيطو ليك للتأكيد</p>
+                <h2 className="font-black text-2xl text-[#14213D]">{isOpen ? '⚡ شري دابا' : '🌙 طلب دابا'}</h2>
+                <p className="font-bold text-gray-600 mt-1">
+                  {isOpen ? 'عمّر المعلومات و حنا نعيطو ليك للتأكيد' : 'حنا مسدودين دابا، عمّر المعلومات وغادي نعيطو ليك ملي نفتحو مع 09:00'}
+                </p>
               </div>
+
+              {!isOpen && (
+                <div className="bg-white border border-orange-200 rounded-2xl p-3.5 mt-4 text-center">
+                  <p className="font-black">🌙 كنفتحو مع 09:00</p>
+                  <p className="text-sm font-bold text-gray-600 mt-1">الطلب ديالك غادي يتسجل دابا، وغادي نعيطو ليك للتأكيد ملي نفتحو.</p>
+                </div>
+              )}
 
               <div className="bg-white rounded-2xl p-3.5 mt-4 shadow-sm flex items-center gap-3">
                 {imgs[0] && <img src={imgs[0]} alt={item.name} className="w-16 h-16 rounded-xl object-cover shrink-0" />}
@@ -385,17 +452,64 @@ export default function ProductPage() {
                 <input required value={buyForm.name} onChange={e => setBuyForm({ ...buyForm, name: e.target.value })} placeholder="الاسم الكامل *" className={buyInputCls} />
                 <input required type="tel" maxLength={10} inputMode="numeric" value={buyForm.phone} onChange={e => setBuyForm({ ...buyForm, phone: e.target.value.replace(/[^0-9]/g, '') })} placeholder="رقم الهاتف - 0612345678 *" className={buyInputCls} />
                 <input value="بني ملال" disabled className={buyInputCls + ' bg-gray-50 text-gray-500'} />
-                <input required value={buyForm.address} onChange={e => setBuyForm({ ...buyForm, address: e.target.value })} placeholder="الحي / العنوان *" className={buyInputCls} />
+
+                <div>
+                  <p className="font-black text-sm mb-2 text-right">عنوان التوصيل</p>
+                  <div className="grid grid-cols-2 gap-2 bg-white/60 border border-orange-100 p-1.5 rounded-2xl">
+                    <button type="button" onClick={() => setAddressMode('address')} className={`py-2.5 rounded-xl font-black text-sm cursor-pointer ${addressMode === 'address' ? 'bg-[#FF6B00] text-white shadow' : 'bg-white text-gray-600'}`}>
+                      كتابة العنوان
+                    </button>
+                    <button type="button" onClick={() => setAddressMode('gps')} className={`py-2.5 rounded-xl font-black text-sm cursor-pointer flex items-center justify-center gap-2 ${addressMode === 'gps' ? 'bg-[#FF6B00] text-white shadow' : 'bg-white text-gray-600'}`}>
+                      <img src={MAP_ICON} alt="الموقع" className="w-5 h-5 object-contain" />
+                      إرسال موقعي
+                    </button>
+                  </div>
+                </div>
+
+                {addressMode === 'address' ? (
+                  <input value={buyForm.address} onChange={e => setBuyForm({ ...buyForm, address: e.target.value })} placeholder="الحي / العنوان *" className={buyInputCls} />
+                ) : (
+                  <div className="space-y-2">
+                    {!location ? (
+                      <button type="button" onClick={getLocation} disabled={locating} className="w-full py-4 rounded-2xl font-black bg-gray-800 text-white cursor-pointer flex items-center justify-center gap-2">
+                        <img src={MAP_ICON} alt="الموقع" className="w-6 h-6 object-contain" />
+                        {locating ? 'جارٍ تحديد موقعك...' : 'إرسال موقعي الحالي'}
+                      </button>
+                    ) : (
+                      <div className="bg-green-50 border border-green-200 rounded-2xl p-3.5">
+                        <div className="flex justify-between items-center gap-2">
+                          <b className="text-green-700 flex items-center gap-2">
+                            <img src={MAP_ICON} alt="الموقع" className="w-5 h-5 object-contain" />
+                            تم استلام موقعك بنجاح
+                          </b>
+                          <button type="button" onClick={() => setLocation(null)} className="text-red-500 font-black text-sm cursor-pointer">حذف ✕</button>
+                        </div>
+                        <p className="text-xs text-gray-500 font-bold mt-1 text-right">دقة الموقع: حوالي {location.accuracy} متر</p>
+                        <a href={`https://www.google.com/maps?q=${location.lat},${location.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 mt-2 bg-green-600 text-white px-4 py-2 rounded-full font-black text-sm">
+                          <img src={MAP_ICON} alt="الخريطة" className="w-4 h-4 object-contain" />
+                          عرض الموقع على الخريطة
+                        </a>
+                      </div>
+                    )}
+                    {locMsg && <p className="text-red-500 font-bold text-sm text-right">{locMsg}</p>}
+                    <input value={buyForm.address} onChange={e => setBuyForm({ ...buyForm, address: e.target.value })} placeholder="تفاصيل إضافية: الطابق، لون الباب، علامة قريبة... (اختياري)" className={buyInputCls} />
+                  </div>
+                )}
+
                 <input value={buyForm.note} onChange={e => setBuyForm({ ...buyForm, note: e.target.value })} placeholder="ملاحظة (اختياري)" className={buyInputCls} />
 
                 <div className="bg-orange-50 border-2 border-[#FF6B00] p-3.5 rounded-2xl text-right">
                   <div className="font-black">✅ الدفع عند الاستلام (نقداً)</div>
-                  <div className="text-sm text-gray-500 font-bold">اضغط على أكّد الطلب، وسنتصل بك للتأكيد</div>
+                  <div className="text-sm text-gray-500 font-bold">
+                    {isOpen
+                      ? 'اضغط على أكّد الطلب، وسنتصل بك للتأكيد'
+                      : 'اضغط على أكّد الطلب، وسنتصل بك عند فتحنا مع 09:00 للتأكيد'}
+                  </div>
                 </div>
 
                 {buyMsg && <p className="text-red-500 font-bold text-sm">{buyMsg}</p>}
                 <button disabled={buying} className="w-full bg-[#FF6B00] text-white py-4 rounded-2xl font-black text-lg cursor-pointer shadow-lg active:scale-[0.98] transition-transform">
-                  {buying ? 'جارٍ الإرسال... ⏳' : `أكّد الطلب - ${buyTotal} درهم`}
+                  {buying ? 'جارٍ الإرسال... ⏳' : isOpen ? `أكّد الطلب - ${buyTotal} درهم` : `أكّد الطلب - غادي نعيطو ليك مع 09:00`}
                 </button>
               </form>
             </div>

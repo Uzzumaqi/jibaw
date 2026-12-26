@@ -1,9 +1,11 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { getJibawStatus } from './horaires'
 
 const VOCAL_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/mic.png'
 const GALLERY_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/image-.png'
+const MAP_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/map.png'
 
 const DEMO_JUTIA = [
   { id: 'demo1', title: 'iPhone 12', price: 2500, img: 'https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=600&q=80' },
@@ -12,19 +14,192 @@ const DEMO_JUTIA = [
   { id: 'demo4', title: 'Samsung TV', price: 1800, img: 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=600&q=80' },
 ]
 
-const SLIDES = [
-  { img: '/hero.jpg', label: '🛵 التوصيل لباب دارك' },
-  { img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80', label: '🍔 ماكلة سخونة' },
-  { img: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=900&q=80', label: '💊 دواء من الصيدلية' },
-  { img: 'https://images.unsplash.com/photo-1561181286-d3fee7d55364?auto=format&fit=crop&w=900&q=80', label: '💐 ورد وهدايا' },
-]
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5)
+}
 
-const TOASTS = [
-  '🛵 يوسف من حي التقدم طلب طاكوس • قبل 5 دقائق',
-  '💐 سارة طلبات باقة ورد • قبل 12 دقيقة',
-  '💊 خديجة طلبات دواء من الصيدلية • قبل 20 دقيقة',
-  '🧺 عمر طلب تقضية الدار • قبل 31 دقيقة',
-]
+function OfferCarousel() {
+  const [offers, setOffers] = useState([])
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [loadingOffers, setLoadingOffers] = useState(true)
+  const startX = useRef(null)
+  const swiped = useRef(false)
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [menuFeatured, jutiaFeatured, menuPool, jutiaPool] = await Promise.all([
+          supabase.from('menu_items').select('*')
+            .eq('is_featured', true).eq('is_available', true)
+            .neq('branch', 'saydaliya')
+            .order('featured_order', { ascending: true }).limit(5),
+          supabase.from('jutia_items').select('*')
+            .eq('is_featured', true).eq('status', 'approved')
+            .order('featured_order', { ascending: true }).limit(5),
+          supabase.from('menu_items').select('*')
+            .eq('is_available', true)
+            .neq('branch', 'saydaliya')
+            .limit(50),
+          supabase.from('jutia_items').select('*')
+            .eq('status', 'approved')
+            .limit(30),
+        ])
+
+        const normalizeMenu = p => ({
+          ...p, type: 'menu', title: p.name, img: p.image_url,
+          link: `/${p.branch}/${p.id}`,
+        })
+        const normalizeJutia = p => ({
+          ...p, type: 'jutia', title: p.title, img: p.image_url || p.img,
+          link: `/jutia/${p.id}`,
+        })
+
+        const featured = [
+          ...(menuFeatured.data || []).map(normalizeMenu),
+          ...(jutiaFeatured.data || []).map(normalizeJutia),
+        ].filter(p => p.img)
+          .sort((a, b) => (a.featured_order || 0) - (b.featured_order || 0))
+
+        const featuredIds = new Set(featured.map(p => p.type + p.id))
+        const random = shuffle([
+          ...(menuPool.data || []).map(normalizeMenu),
+          ...(jutiaPool.data || []).map(normalizeJutia),
+        ]).filter(p => !featuredIds.has(p.type + p.id) && p.img)
+
+        setOffers([...featured, ...random].slice(0, 5))
+      } finally {
+        setLoadingOffers(false)
+      }
+    }
+    load()
+  }, [])
+
+  useEffect(() => {
+    if (paused || offers.length < 2) return
+    const t = setInterval(() => setIndex(i => (i + 1) % offers.length), 4500)
+    return () => clearInterval(t)
+  }, [paused, offers.length])
+
+  function onStart(x) {
+    startX.current = x
+    swiped.current = false
+    setPaused(true)
+  }
+
+  function onEnd(x, keepPaused = false) {
+    if (startX.current === null) return
+    const diff = x - startX.current
+    if (diff < -40) {
+      setIndex(i => (i + 1) % offers.length)
+      swiped.current = true
+    }
+    if (diff > 40) {
+      setIndex(i => (i - 1 + offers.length) % offers.length)
+      swiped.current = true
+    }
+    startX.current = null
+    setPaused(keepPaused)
+  }
+
+  if (!offers.length) {
+    return (
+      <div className="relative rounded-2xl overflow-hidden h-[300px] md:h-[360px] md:mt-2 bg-orange-200 min-w-0 w-full max-w-full shadow-lg">
+        <img src="/hero.jpg" alt="Jibaw" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(0,0,0,0.65)_100%)]" />
+        <span className="absolute top-3 right-3 bg-[#FF6B00] text-white text-xs font-black px-3 py-1.5 rounded-full shadow">🔥 عرض اليوم</span>
+        <div className="absolute bottom-0 right-0 left-0 p-4 md:p-5 text-right">
+          {loadingOffers ? (
+            <div className="animate-pulse">
+              <div className="h-7 w-2/3 bg-white/70 rounded-full" />
+              <div className="flex items-center justify-between gap-3 mt-3">
+                <div className="h-10 w-28 bg-white/80 rounded-full" />
+                <div className="h-10 w-28 bg-[#FF6B00]/80 rounded-full" />
+              </div>
+              <div className="flex gap-1.5 mt-3">
+                <span className="h-1.5 w-7 bg-[#FF6B00] rounded-full" />
+                <span className="h-1.5 w-1.5 bg-white/70 rounded-full" />
+                <span className="h-1.5 w-1.5 bg-white/70 rounded-full" />
+              </div>
+            </div>
+          ) : (
+            <div className="text-white font-black text-2xl md:text-3xl drop-shadow">🛵 التوصيل لباب دارك</div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  const p = offers[index]
+  const discount = p.old_price > p.price
+    ? Math.round((1 - p.price / p.old_price) * 100)
+    : 0
+
+  return (
+    <div
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => { setPaused(false); startX.current = null }}
+      onTouchStart={e => onStart(e.touches[0].clientX)}
+      onTouchEnd={e => onEnd(e.changedTouches[0].clientX)}
+      onMouseDown={e => onStart(e.clientX)}
+      onMouseUp={e => onEnd(e.clientX, true)}
+      onClickCapture={e => {
+        if (swiped.current) {
+          e.preventDefault()
+          e.stopPropagation()
+          swiped.current = false
+        }
+      }}
+      className="relative rounded-2xl overflow-hidden h-[300px] md:h-[360px] md:mt-2 bg-[#0A1F44] min-w-0 w-full max-w-full shadow-lg cursor-grab active:cursor-grabbing select-none touch-pan-y"
+    >
+      {offers.map((o, i) => (
+        <img key={o.type + o.id} src={o.img} alt={o.title} draggable={false}
+          className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ${i === index ? 'opacity-100 scale-100' : 'opacity-0 scale-105'}`} />
+      ))}
+
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.25)_0%,transparent_35%,rgba(0,0,0,0.78)_100%)]" />
+
+      <div className="absolute top-3 right-3 flex items-center gap-2">
+        <span className="bg-[#FF6B00] text-white text-xs font-black px-3 py-1.5 rounded-full shadow">🔥 عرض اليوم</span>
+        {p.type === 'jutia' && (
+          <span className="bg-[#0A1F44]/90 text-white text-xs font-black px-3 py-1.5 rounded-full">جوطية Jibaw</span>
+        )}
+      </div>
+
+      {discount > 0 && (
+        <div className="absolute top-3 left-3 bg-[#E63946] text-white font-black rounded-full w-14 h-14 grid place-items-center rotate-[-8deg] shadow-lg leading-none">
+          <span className="text-lg" dir="ltr">-{discount}%</span>
+        </div>
+      )}
+
+      <div key={p.type + p.id} className="absolute bottom-0 right-0 left-0 p-4 md:p-5 text-right">
+        <a href={p.link} draggable={false} className="block text-white font-black text-2xl md:text-3xl leading-tight drop-shadow line-clamp-1 cursor-pointer">{p.title}</a>
+
+        <div className="flex items-end justify-between gap-3 mt-2">
+          <div className="flex items-center gap-2">
+            <span className="bg-white text-[#FF6B00] font-black text-xl md:text-2xl px-3 py-1 rounded-full shadow">
+              {p.price} <span className="text-sm">درهم</span>
+            </span>
+            {discount > 0 && (
+              <span className="text-white/80 font-black line-through">{p.old_price} درهم</span>
+            )}
+          </div>
+
+          <a href={p.link} draggable={false} className="shrink-0 bg-[#FF6B00] text-white font-black px-4 py-2.5 rounded-full shadow cursor-pointer active:scale-95 transition">
+            شوف المنتج
+          </a>
+        </div>
+
+        <div className="flex gap-1.5 mt-3">
+          {offers.map((o, i) => (
+            <button key={o.type + o.id} type="button" onClick={() => setIndex(i)}
+              className={`h-1.5 rounded-full cursor-pointer transition-all ${i === index ? 'w-7 bg-[#FF6B00]' : 'w-1.5 bg-white/70'}`} />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default function Home() {
   const [anything, setAnything] = useState('')
@@ -33,6 +208,8 @@ export default function Home() {
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
+  const [doneClosed, setDoneClosed] = useState(false)
+  const [isOpen, setIsOpen] = useState(true)
   const [photo, setPhoto] = useState(null)
   const [photoPreview, setPhotoPreview] = useState('')
   const [audioBlob, setAudioBlob] = useState(null)
@@ -42,15 +219,23 @@ export default function Home() {
   const [jutiaItems, setJutiaItems] = useState(DEMO_JUTIA)
   const [popular, setPopular] = useState([])
   const [addedId, setAddedId] = useState(null)
-  const [slide, setSlide] = useState(0)
-  const [toast, setToast] = useState(0)
-  const [toastOn, setToastOn] = useState(true)
   const [ph, setPh] = useState('')
   const [glow, setGlow] = useState(null)
+  const [addressMode, setAddressMode] = useState('address')
+  const [location, setLocation] = useState(null)
+  const [locating, setLocating] = useState(false)
+  const [locMsg, setLocMsg] = useState('')
   const recorderRef = useRef(null)
   const chunksRef = useRef([])
   const timerRef = useRef(null)
   const fileRef = useRef(null)
+
+  useEffect(() => {
+    const update = () => setIsOpen(getJibawStatus().isOpen)
+    update()
+    const t = setInterval(update, 60000)
+    return () => clearInterval(t)
+  }, [])
 
   useEffect(() => {
     if (!msg) return
@@ -63,19 +248,6 @@ export default function Home() {
       .then(({ data }) => { if (data && data.length) setJutiaItems(data) })
     supabase.from('menu_items').select('*').eq('branch', 'makla').eq('is_available', true).limit(8)
       .then(({ data }) => { if (data) setPopular(data) })
-  }, [])
-
-  useEffect(() => {
-    const t = setInterval(() => setSlide(s => (s + 1) % SLIDES.length), 7000)
-    return () => clearInterval(t)
-  }, [])
-
-  useEffect(() => {
-    const t = setInterval(() => {
-      setToastOn(false)
-      setTimeout(() => { setToast(x => (x + 1) % TOASTS.length); setToastOn(true) }, 600)
-    }, 8000)
-    return () => clearInterval(t)
   }, [])
 
   useEffect(() => {
@@ -123,6 +295,31 @@ export default function Home() {
     window.dispatchEvent(new Event('cart-updated'))
     setAddedId(item.id)
     setTimeout(() => setAddedId(null), 2000)
+  }
+
+  function getLocation() {
+    setLocMsg('')
+    if (!navigator.geolocation) {
+      setLocMsg('خدمة تحديد الموقع غير متوفرة على هذا الجهاز، يرجى كتابة العنوان يدوياً')
+      setAddressMode('address')
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setLocation({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: Math.round(pos.coords.accuracy),
+        })
+        setLocating(false)
+      },
+      () => {
+        setLocating(false)
+        setLocMsg('تعذّر تحديد موقعك، يرجى السماح بالوصول إلى الموقع أو كتابة العنوان يدوياً')
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    )
   }
 
   const cats = [
@@ -194,7 +391,15 @@ export default function Home() {
     if (cleanPhone.startsWith('+212')) cleanPhone = '0' + cleanPhone.slice(4)
     if (cleanPhone.startsWith('212')) cleanPhone = '0' + cleanPhone.slice(3)
     if (!/^0[567]\d{8}$/.test(cleanPhone)) { setMsg('رقم الهاتف غير صحيح - مثال: 0612345678'); return }
-    if (!form.name.trim() || !form.address.trim()) { setMsg('عمر الاسم و العنوان'); return }
+    if (!form.name.trim()) { setMsg('يرجى كتابة الاسم الكامل'); return }
+    if (addressMode === 'address' && !form.address.trim()) { setMsg('يرجى كتابة الحي / العنوان'); return }
+    if (addressMode === 'gps' && !location) { setMsg('يرجى إرسال موقعك أولاً، أو اختيار كتابة العنوان'); return }
+
+    const mapsLink = location ? `https://www.google.com/maps?q=${location.lat},${location.lng}` : ''
+    const finalAddress = addressMode === 'gps'
+      ? `الموقع الجغرافي${form.address.trim() ? ' - ' + form.address.trim() : ''}`
+      : form.address.trim()
+
     setLoading(true)
     try {
       let extra = ''
@@ -206,13 +411,15 @@ export default function Home() {
         const ext = (photo.name.split('.').pop() || 'jpg').toLowerCase()
         extra += ` | 📷 Photo: ${await uploadFile(photo, ext)}`
       }
+      if (mapsLink) extra += ` | 📍 Localisation: ${mapsLink}`
+
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: form.name,
           phone: cleanPhone,
-          address: form.address,
+          address: finalAddress,
           note: `📦 أي حاجة: ${anything.trim() || '(vocal / صورة)'} | ملاحظة: من الصفحة الرئيسية${extra}`,
           total: 0,
           website: ''
@@ -222,6 +429,7 @@ export default function Home() {
       let data = {}
       try { data = text ? JSON.parse(text) : {} } catch { data = {} }
       if (!res.ok) throw new Error(data.error || 'Erreur - 3awd jreb')
+      setDoneClosed(!getJibawStatus().isOpen)
       setDone(true)
     } catch (err) {
       setMsg('Erreur: ' + err.message)
@@ -267,10 +475,16 @@ export default function Home() {
 
           {done ? (
             <div className="mt-5 bg-white rounded-2xl p-5 text-center shadow-sm w-full max-w-full box-border">
-              <div className="text-4xl">✅</div>
-              <div className="font-black text-lg mt-1">وصلنا طلبك!</div>
-              <p className="text-gray-500 text-sm break-words">غادي نعيطو ليك ف {form.phone} باش نأكدو التمن و التوصيل.</p>
-              <button onClick={() => { setDone(false); setAnything(''); setAudioBlob(null); setAudioPreview(''); setPhoto(null); setPhotoPreview(''); setShowForm(false) }} className="mt-3 bg-jibaw text-white px-5 py-2 rounded-full font-bold text-sm cursor-pointer">طلب آخر</button>
+              <div className="text-4xl">{doneClosed ? '🌙' : '✅'}</div>
+              <div className="font-black text-lg mt-1">
+                {doneClosed ? 'وصلنا طلبك، وحنا مسدودين دابا' : 'وصلنا طلبك!'}
+              </div>
+              <p className="text-gray-500 text-sm break-words">
+                {doneClosed
+                  ? `غادي نعيطو ليك ف ${form.phone} ملي نفتحو مع 09:00 باش نأكدو التمن و التوصيل.`
+                  : `غادي نعيطو ليك ف ${form.phone} باش نأكدو التمن و التوصيل.`}
+              </p>
+              <button onClick={() => { setDone(false); setDoneClosed(false); setAnything(''); setAudioBlob(null); setAudioPreview(''); setPhoto(null); setPhotoPreview(''); setShowForm(false); setLocation(null) }} className="mt-3 bg-jibaw text-white px-5 py-2 rounded-full font-bold text-sm cursor-pointer">طلب آخر</button>
             </div>
           ) : (
             <form onSubmit={submit} className="mt-5 w-full max-w-full">
@@ -335,7 +549,56 @@ export default function Home() {
                     <div className="font-black">معلومات التوصيل</div>
                     <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="الاسم الكامل *" className="w-full max-w-full box-border p-3 border rounded-xl" />
                     <input type="tel" inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className="w-full max-w-full box-border p-3 border rounded-xl" />
-                    <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="الحي / العنوان - بني ملال *" className="w-full max-w-full box-border p-3 border rounded-xl" />
+
+                    <div>
+                      <p className="font-black text-sm mb-2">عنوان التوصيل</p>
+                      <div className="grid grid-cols-2 gap-2 bg-orange-50 border border-orange-100 p-1.5 rounded-2xl">
+                        <button type="button" onClick={() => setAddressMode('address')} className={`py-2.5 rounded-xl font-black text-sm cursor-pointer ${addressMode === 'address' ? 'bg-[#FF6B00] text-white shadow' : 'bg-white text-gray-600'}`}>
+                          كتابة العنوان
+                        </button>
+                        <button type="button" onClick={() => setAddressMode('gps')} className={`py-2.5 rounded-xl font-black text-sm cursor-pointer flex items-center justify-center gap-2 ${addressMode === 'gps' ? 'bg-[#FF6B00] text-white shadow' : 'bg-white text-gray-600'}`}>
+                          <img src={MAP_ICON} alt="الموقع" className="w-5 h-5 object-contain" />
+                          إرسال موقعي
+                        </button>
+                      </div>
+                    </div>
+
+                    {addressMode === 'address' ? (
+                      <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="الحي / العنوان - بني ملال *" className="w-full max-w-full box-border p-3 border rounded-xl" />
+                    ) : (
+                      <div className="space-y-2">
+                        {!location ? (
+                          <button type="button" onClick={getLocation} disabled={locating} className="w-full py-3.5 rounded-xl font-black bg-gray-800 text-white cursor-pointer flex items-center justify-center gap-2">
+                            <img src={MAP_ICON} alt="الموقع" className="w-6 h-6 object-contain" />
+                            {locating ? 'جارٍ تحديد موقعك...' : 'إرسال موقعي الحالي'}
+                          </button>
+                        ) : (
+                          <div className="bg-green-50 border border-green-200 rounded-xl p-3.5">
+                            <div className="flex justify-between items-center gap-2">
+                              <b className="text-green-700 flex items-center gap-2">
+                                <img src={MAP_ICON} alt="الموقع" className="w-5 h-5 object-contain" />
+                                تم استلام موقعك بنجاح
+                              </b>
+                              <button type="button" onClick={() => setLocation(null)} className="text-red-500 font-black text-sm cursor-pointer">حذف ✕</button>
+                            </div>
+                            <p className="text-xs text-gray-500 font-bold mt-1">دقة الموقع: حوالي {location.accuracy} متر</p>
+                            <a href={`https://www.google.com/maps?q=${location.lat},${location.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 mt-2 bg-green-600 text-white px-4 py-2 rounded-full font-black text-sm">
+                              <img src={MAP_ICON} alt="الخريطة" className="w-4 h-4 object-contain" />
+                              عرض الموقع على الخريطة
+                            </a>
+                          </div>
+                        )}
+                        {locMsg && <p className="text-red-500 font-bold text-sm">{locMsg}</p>}
+                        <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="تفاصيل إضافية: الطابق، لون الباب، علامة قريبة... (اختياري)" className="w-full max-w-full box-border p-3 border rounded-xl" />
+                      </div>
+                    )}
+
+                    {!isOpen && (
+                      <div className="bg-[#FFF7ED] border border-orange-200 rounded-xl p-3 text-sm font-bold text-gray-700">
+                        🌙 حنا مسدودين دابا، كنفتحو مع 09:00. صيفط الطلب ديالك وغادي نعيطو ليك ملي نفتحو.
+                      </div>
+                    )}
+
                     <button disabled={loading || recording} className="w-full bg-[#F97316] text-white py-3.5 rounded-xl font-black cursor-pointer">
                       {loading ? 'كانصيفطو... ⏳' : 'صيفط الطلب ›'}
                     </button>
@@ -346,25 +609,7 @@ export default function Home() {
           )}
         </div>
 
-        <div className="relative rounded-2xl overflow-hidden h-[280px] md:h-[360px] md:mt-2 bg-orange-200 min-w-0 w-full max-w-full">
-          {SLIDES.map((s, i) => (
-            <img key={s.img} src={s.img} alt={s.label} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${i === slide ? 'opacity-100' : 'opacity-0'}`} />
-          ))}
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_50%,rgba(0,0,0,0.45)_100%)] pointer-events-none" />
-          <div className="absolute top-3 left-3 bg-white/95 rounded-full pl-3 pr-2 py-1.5 flex items-center gap-2 shadow-lg">
-            <span className="w-7 h-7 bg-[#FFF1E0] rounded-full flex items-center justify-center text-sm">⭐</span>
-            <span className="font-black text-xs" dir="ltr">4.9</span>
-          </div>
-          <div className={`absolute bottom-14 right-3 bg-white/95 rounded-full px-3.5 py-2 shadow-lg font-bold text-xs transition-all duration-500 ${toastOn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>{TOASTS[toast]}</div>
-          <div className="absolute bottom-3 right-3 left-3">
-            <div key={slide} className="text-white font-black text-lg md:text-xl drop-shadow">{SLIDES[slide].label}</div>
-            <div className="flex gap-1.5 mt-2">
-              {SLIDES.map((_, i) => (
-                <button key={i} type="button" onClick={() => setSlide(i)} className={`h-1.5 rounded-full cursor-pointer transition-all ${i === slide ? 'w-6 bg-[#FF6B00]' : 'w-1.5 bg-white/70'}`} />
-              ))}
-            </div>
-          </div>
-        </div>
+        <OfferCarousel />
 
         <div className="relative md:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3">
           {[

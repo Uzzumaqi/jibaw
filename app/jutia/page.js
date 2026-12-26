@@ -299,7 +299,7 @@ export default function JutiaPage() {
                       <span className="absolute bottom-2 left-3 text-xs font-bold text-gray-400">{form.description.length}/500</span>
                     </div>
                   </div>
-                  <input required value={form.seller_name} onChange={e => setForm({ ...form, seller_name: e.target.value })} placeholder="الاسم ديالك *" className={inputCls} />
+                  <input required value={form.seller_name} onChange={e => setForm({ ...form, seller_name: e.target.value })} placeholder="اسم المتجر أو اسمك" className={inputCls} />
                   <input required type="tel" inputMode="numeric" value={form.seller_phone} onChange={e => setForm({ ...form, seller_phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className={inputCls} />
                   {msg && <p className="text-red-500 font-bold text-sm">{msg}</p>}
                   <button disabled={sending} className="w-full bg-[#FF6B00] text-white py-4 rounded-2xl font-black text-lg cursor-pointer shadow-lg">{sending ? 'كانصيفطو... ⏳' : 'صيفط للمراجعة ✈'}</button>

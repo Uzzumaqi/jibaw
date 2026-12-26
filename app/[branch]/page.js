@@ -5,13 +5,12 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 
 const BRANCHES = {
-  makla: { title: 'الأكل', emoji: '🍲', sell: 'بيع ماكلتك', sub: 'مع جيب او، بيع و شري الماكلة لي بغيتي، والتوصيل لباب دارك' },
+  makla: { title: 'الأكل', emoji: '🍲', sell: 'سناك', sub: 'مع جيب او، بيع و شري الماكلة لي بغيتي، والتوصيل لباب دارك' },
   saydaliya: { title: 'أدوية / صيدلية', emoji: '💊', sell: 'بيع حاجتك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
-  ba9ala: { title: 'تقضية / بقالة', emoji: '🧺', sell: 'بيع حاجتك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
-  electroniques: { title: 'إلكترونيات', emoji: '📱', sell: 'بيع حاجتك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
-  kotob: { title: 'كتب', emoji: '📚', sell: 'بيع كتابك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
-  wroud: { title: 'ورود', emoji: '🌹', sell: 'بيع وردك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
-  cakes: { title: 'كيك / عيد ميلاد', emoji: '🎂', sell: 'بيع كيكك', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
+  ba9ala: { title: 'تقضية / بقالة', emoji: '🧺', sell: 'بقال', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
+  electroniques: { title: 'إلكترونيات', emoji: '📱', sell: 'بيع الإكترونيات', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
+  kotob: { title: 'كتب', emoji: '📚', sell: 'بيع الكتب', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
+  wroud: { title: 'ورود', emoji: '🌹', sell: 'بيع الورود', sub: 'مع جيب او، التوصيل لباب دارك ف بني ملال' },
 }
 
 const CATEGORY_LABELS = {
@@ -343,7 +342,7 @@ export default function BranchPage() {
 
                   <div>
                     <label className="font-black block mb-2">شنو كتبيع؟</label>
-                    <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="مثلا: طاجين دجاج" className={inputCls} />
+                    <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="اسم المنتج :" className={inputCls} />
                   </div>
                   <div>
                     <label className="font-black block mb-2">الثمن بالدرهم</label>
@@ -369,7 +368,7 @@ export default function BranchPage() {
                       <span className="absolute bottom-2 left-3 text-xs font-bold text-gray-400">{form.description.length}/500</span>
                     </div>
                   </div>
-                  <input required value={form.seller_name} onChange={e => setForm({ ...form, seller_name: e.target.value })} placeholder="الاسم ديالك *" className={inputCls} />
+                  <input required value={form.seller_name} onChange={e => setForm({ ...form, seller_name: e.target.value })} placeholder="اسم المتجر أو اسمك " className={inputCls} />
                   <input required type="tel" inputMode="numeric" value={form.seller_phone} onChange={e => setForm({ ...form, seller_phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className={inputCls} />
                   <input required value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} placeholder="المدينة - مثلا: بني ملال *" className={inputCls} />
                   {msg && <p className="text-red-500 font-bold text-sm">{msg}</p>}

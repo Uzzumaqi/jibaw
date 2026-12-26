@@ -1,6 +1,7 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 
+const MAP_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/map.png'
 const STATUS_LABELS = { new: 'جديد', preparing: 'كيتوجد', delivering: 'ف الطريق', delivered: 'توصل' }
 const JUTIA_LABELS = { pending: '⏳ كيتسنى المراجعة', approved: '✅ مقبول', rejected: '❌ مرفوض' }
 const BRANCH_LABELS = { makla: '🍲 الأكل', saydaliya: '💊 صيدلية', ba9ala: '🧺 بقالة', electroniques: '📱 إلكترونيات', kotob: '📚 كتب', wroud: '🌹 ورود', cakes: '🎂 كيك' }
@@ -12,11 +13,74 @@ function shortText(t, n = 2) {
 }
 
 function extractMedia(note) {
-  if (!note) return { text: '', vocal: '', photo: '' }
+  if (!note) return { text: '', vocal: '', photo: '', location: '' }
   const vocal = note.match(/🎙️ Vocal: (https?:\/\/\S+)/)?.[1] || ''
   const photo = note.match(/📷 Photo: (https?:\/\/\S+)/)?.[1] || ''
-  const text = note.replace(/ \| 🎙️ Vocal: https?:\/\/\S+/g, '').replace(/ \| 📷 Photo: https?:\/\/\S+/g, '')
-  return { text, vocal, photo }
+  const location = note.match(/📍 Localisation: (https?:\/\/\S+)/)?.[1] || ''
+  const text = note
+    .replace(/ \| 🎙️ Vocal: https?:\/\/\S+/g, '')
+    .replace(/ \| 📷 Photo: https?:\/\/\S+/g, '')
+    .replace(/ \| 📍 Localisation: https?:\/\/\S+/g, '')
+  return { text, vocal, photo, location }
+}
+
+function OfferCard({ item, type, title, subtitle, onSave }) {
+  const [order, setOrder] = useState(item.featured_order || 0)
+  const [oldPrice, setOldPrice] = useState(item.old_price || '')
+  const [saving, setSaving] = useState(false)
+  const featured = !!item.is_featured
+
+  async function save(patch) {
+    setSaving(true)
+    await onSave(type, item, patch)
+    setSaving(false)
+  }
+
+  return (
+    <div className={`bg-white p-4 rounded-2xl shadow overflow-hidden border-2 ${featured ? 'border-orange-400' : 'border-transparent'}`}>
+      <div className="flex gap-3">
+        <img src={item.image_url} alt={title} className="w-20 h-20 object-cover rounded-2xl shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="flex justify-between gap-2">
+            <b className="truncate">{title}</b>
+            <span className="font-black text-jibaw shrink-0">{item.price} د.م</span>
+          </div>
+          <p className="text-gray-500 text-sm">{subtitle}</p>
+          <p className="text-xs font-bold mt-1">{featured ? '🔥 كيطلع ف العروض' : 'ما كيطلعش ف العروض المحددة'}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 mt-3">
+        <label className="text-xs font-bold text-gray-500">
+          الترتيب
+          <input type="number" min="0" value={order} onChange={e => setOrder(e.target.value)} className="w-full mt-1 p-2.5 border rounded-xl font-black text-black" />
+        </label>
+        <label className="text-xs font-bold text-gray-500">
+          الثمن القديم
+          <input type="number" min="0" value={oldPrice} onChange={e => setOldPrice(e.target.value)} placeholder="خليه خاوي إلا ما كاينش promo" className="w-full mt-1 p-2.5 border rounded-xl font-black text-black" />
+        </label>
+      </div>
+
+      <div className="flex gap-2 mt-3">
+        <button
+          onClick={() => save({ is_featured: !featured, featured_order: Number(order) || 0, old_price: oldPrice === '' ? null : Number(oldPrice) })}
+          disabled={saving}
+          className={`flex-1 py-2.5 rounded-full font-black text-sm text-white ${featured ? 'bg-red-500' : 'bg-[#FF6B00]'}`}
+        >
+          {saving ? 'كانسجلو... ⏳' : featured ? 'حيد من العروض' : '🔥 زيد للعروض'}
+        </button>
+        {featured && (
+          <button
+            onClick={() => save({ featured_order: Number(order) || 0, old_price: oldPrice === '' ? null : Number(oldPrice) })}
+            disabled={saving}
+            className="px-5 py-2.5 rounded-full font-black text-sm bg-gray-800 text-white"
+          >
+            حفظ
+          </button>
+        )}
+      </div>
+    </div>
+  )
 }
 
 export default function Admin() {
@@ -30,20 +94,88 @@ export default function Admin() {
   const [filter, setFilter] = useState('all')
   const [jutiaFilter, setJutiaFilter] = useState('pending')
   const [menuFilter, setMenuFilter] = useState('pending')
+  const [offerSearch, setOfferSearch] = useState('')
   const [expandedId, setExpandedId] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
+  const [soundOn, setSoundOn] = useState(false)
+  const [newOrdersCount, setNewOrdersCount] = useState(0)
+  const knownOrderIds = useRef(null)
+  const audioCtxRef = useRef(null)
 
   useEffect(() => {
     fetch('/api/admin/check').then(r => r.json()).then(d => setIsAdmin(d.isAdmin))
   }, [])
 
-  useEffect(() => {
-    if (isAdmin) {
-      fetch('/api/orders').then(r => r.json()).then(d => setOrders(Array.isArray(d) ? d : d.orders || []))
-      fetch('/api/jutia').then(r => r.json()).then(d => setJutia(Array.isArray(d) ? d : []))
-      fetch('/api/menu').then(r => r.json()).then(d => setMenu(Array.isArray(d) ? d : []))
+  function playSound() {
+    try {
+      const ctx = audioCtxRef.current
+      if (!ctx) return
+      if (ctx.state === 'suspended') ctx.resume()
+      ;[0, 0.25, 0.5].forEach(delay => {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = 'sine'
+        osc.frequency.value = 880
+        gain.gain.setValueAtTime(0.25, ctx.currentTime + delay)
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.2)
+        osc.connect(gain)
+        gain.connect(ctx.destination)
+        osc.start(ctx.currentTime + delay)
+        osc.stop(ctx.currentTime + delay + 0.2)
+      })
+    } catch {}
+  }
+
+  function enableSound() {
+    try {
+      audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)()
+      audioCtxRef.current.resume()
+      setSoundOn(true)
+      setTimeout(playSound, 100)
+    } catch {
+      alert('المتصفح ما بغاش يشغل الصوت')
     }
+  }
+
+  async function loadOrders(first = false) {
+    try {
+      const d = await fetch('/api/orders').then(r => r.json())
+      const list = Array.isArray(d) ? d : d.orders || []
+      const ids = new Set(list.map(o => o.id))
+
+      if (!first && knownOrderIds.current) {
+        const fresh = list.filter(o => !knownOrderIds.current.has(o.id))
+        if (fresh.length > 0) {
+          setNewOrdersCount(c => c + fresh.length)
+          playSound()
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('📦 طلب جديد - Jibaw', {
+              body: `${fresh[0].name} - ${fresh[0].total} درهم`,
+            })
+          }
+        }
+      }
+
+      knownOrderIds.current = ids
+      setOrders(list)
+    } catch {}
+  }
+
+  useEffect(() => {
+    if (!isAdmin) return
+    loadOrders(true)
+    fetch('/api/jutia').then(r => r.json()).then(d => setJutia(Array.isArray(d) ? d : []))
+    fetch('/api/menu').then(r => r.json()).then(d => setMenu(Array.isArray(d) ? d : []))
+
+    const t = setInterval(() => loadOrders(false), 15000)
+    return () => clearInterval(t)
   }, [isAdmin])
+
+  useEffect(() => {
+    document.title = newOrdersCount > 0
+      ? `(${newOrdersCount}) طلب جديد - Admin`
+      : 'لوحة التحكم - Jibaw'
+  }, [newOrdersCount])
 
   const login = async (e) => {
     e.preventDefault()
@@ -59,8 +191,7 @@ export default function Admin() {
     const res = await fetch('/api/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) })
     if (!res.ok) {
       alert('ما تبدلش - عاود جرب')
-      const d = await fetch('/api/orders').then(r => r.json())
-      setOrders(Array.isArray(d) ? d : d.orders || [])
+      loadOrders(true)
     }
   }
 
@@ -72,6 +203,7 @@ export default function Admin() {
     try {
       const res = await fetch(`/api/orders?id=${id}`, { method: 'DELETE' })
       if (!res.ok) throw new Error('failed')
+      knownOrderIds.current?.delete(id)
     } catch { alert('ما تمسحش - عاود جرب'); setOrders(old) }
     finally { setDeletingId(null) }
   }
@@ -114,6 +246,23 @@ export default function Admin() {
     finally { setDeletingId(null) }
   }
 
+  const updateOffer = async (type, item, patch) => {
+    const isMenu = type === 'menu'
+    const old = isMenu ? menu : jutia
+    const setList = isMenu ? setMenu : setJutia
+    setList(prev => prev.map(i => i.id === item.id ? { ...i, ...patch } : i))
+    const res = await fetch(isMenu ? '/api/menu' : '/api/jutia', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: item.id, ...patch })
+    })
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}))
+      alert(d.error || 'ما تسجلش - عاود جرب')
+      setList(old)
+    }
+  }
+
   if (isAdmin === null) return <div className="text-center p-10 font-bold">Kan-verifiw... ⏳</div>
 
   if (!isAdmin) return (
@@ -134,6 +283,22 @@ export default function Admin() {
   const menuFiltered = menuFilter === 'all' ? menu : menu.filter(i => (i.status || 'approved') === menuFilter)
   const pendingCount = jutia.filter(i => i.status === 'pending').length
   const menuPendingCount = menu.filter(i => i.status === 'pending').length
+
+  const offerItems = [
+    ...menu
+      .filter(i => (i.status || 'approved') === 'approved' && i.branch !== 'saydaliya')
+      .map(i => ({ item: i, type: 'menu', title: i.name, subtitle: `${BRANCH_LABELS[i.branch] || i.branch} - ${i.category || ''}` })),
+    ...jutia
+      .filter(i => i.status === 'approved')
+      .map(i => ({ item: i, type: 'jutia', title: i.title, subtitle: `🧺 جوطية - ${i.category || ''}` })),
+  ]
+    .filter(o => o.title?.toLowerCase().includes(offerSearch.trim().toLowerCase()))
+    .sort((a, b) => {
+      if (!!b.item.is_featured !== !!a.item.is_featured) return b.item.is_featured ? 1 : -1
+      return (a.item.featured_order || 0) - (b.item.featured_order || 0)
+    })
+
+  const featuredCount = offerItems.filter(o => o.item.is_featured).length
 
   const sellerCard = (item, title, subtitle, onUpdate, onDelete) => (
     <div key={item.id} className="bg-white p-4 rounded-2xl shadow overflow-hidden">
@@ -176,9 +341,9 @@ export default function Admin() {
   )
 
   const filterButtons = (value, setValue, list) => (
-    <div className="flex gap-2 flex-wrap">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
       {['pending', 'approved', 'rejected', 'all'].map(s => (
-        <button key={s} onClick={() => setValue(s)} className={value === s ? 'bg-jibaw text-white px-4 py-2 rounded-full font-bold' : 'bg-white px-4 py-2 rounded-full font-bold'}>
+        <button key={s} onClick={() => setValue(s)} className={value === s ? 'bg-jibaw text-white px-2 py-2.5 rounded-full font-bold text-sm' : 'bg-white px-2 py-2.5 rounded-full font-bold text-sm'}>
           {s === 'all' ? 'الكل' : JUTIA_LABELS[s]} ({s === 'all' ? list.length : list.filter(i => (i.status || 'approved') === s).length})
         </button>
       ))}
@@ -187,18 +352,60 @@ export default function Admin() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
-      <div className="flex justify-between items-center">
+      <style jsx>{`
+        @keyframes new-order-in {
+          from { opacity: 0; transform: translateY(-16px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .new-order-toast { animation: new-order-in 0.35s ease-out; }
+      `}</style>
+
+      {newOrdersCount > 0 && (
+        <button
+          onClick={() => { setTab('orders'); setFilter('new'); setNewOrdersCount(0) }}
+          className="new-order-toast fixed top-3 left-3 right-3 md:left-auto md:right-6 md:w-[380px] z-[100] bg-[#FF6B00] text-white rounded-2xl px-4 py-4 shadow-2xl text-right cursor-pointer"
+        >
+          <span className="font-black text-lg">📦 وصلات commande جديدة ({newOrdersCount})</span>
+          <span className="block text-sm text-white/90 font-bold mt-0.5">برك هنا باش تشوفها</span>
+        </button>
+      )}
+
+      <div className="flex justify-between items-center gap-2 flex-wrap">
         <h1 className="text-2xl font-black">لوحة التحكم</h1>
-        <button onClick={logout} className="bg-red-500 text-white px-4 py-2 rounded-full font-bold text-sm">خروج</button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => {
+              enableSound()
+              if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission()
+            }}
+            className={`px-4 py-2 rounded-full font-bold text-sm ${soundOn ? 'bg-green-500 text-white' : 'bg-gray-800 text-white'}`}
+          >
+            {soundOn ? '🔔 الصوت خدام' : '🔕 فعّل الصوت'}
+          </button>
+          <button onClick={logout} className="bg-red-500 text-white px-4 py-2 rounded-full font-bold text-sm">خروج</button>
+        </div>
       </div>
 
-      <div className="flex gap-2">
-        <button onClick={() => setTab('orders')} className={`flex-1 py-3 rounded-2xl font-black text-sm ${tab === 'orders' ? 'bg-jibaw text-white' : 'bg-white'}`}>📦 الطلبات ({orders.length})</button>
-        <button onClick={() => setTab('menu')} className={`flex-1 py-3 rounded-2xl font-black text-sm ${tab === 'menu' ? 'bg-jibaw text-white' : 'bg-white'}`}>🏪 les branches {menuPendingCount > 0 && `(${menuPendingCount} جديد)`}</button>
-        <button onClick={() => setTab('jutia')} className={`flex-1 py-3 rounded-2xl font-black text-sm ${tab === 'jutia' ? 'bg-jibaw text-white' : 'bg-white'}`}>🧺 الجوطية {pendingCount > 0 && `(${pendingCount} جديد)`}</button>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <button onClick={() => { setTab('orders'); setNewOrdersCount(0) }} className={`py-3 px-2 rounded-2xl font-black text-sm ${tab === 'orders' ? 'bg-jibaw text-white' : 'bg-white'}`}>📦 الطلبات ({orders.length})</button>
+        <button onClick={() => setTab('offers')} className={`py-3 px-2 rounded-2xl font-black text-sm ${tab === 'offers' ? 'bg-jibaw text-white' : 'bg-white'}`}>🔥 العروض ({featuredCount})</button>
+        <button onClick={() => setTab('menu')} className={`py-3 px-2 rounded-2xl font-black text-sm ${tab === 'menu' ? 'bg-jibaw text-white' : 'bg-white'}`}>🏪 les branches {menuPendingCount > 0 && `(${menuPendingCount} جديد)`}</button>
+        <button onClick={() => setTab('jutia')} className={`py-3 px-2 rounded-2xl font-black text-sm ${tab === 'jutia' ? 'bg-jibaw text-white' : 'bg-white'}`}>🧺 الجوطية {pendingCount > 0 && `(${pendingCount} جديد)`}</button>
       </div>
 
-      {tab === 'menu' ? (
+      {tab === 'offers' ? (
+        <>
+          <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 font-bold text-sm">
+            🔥 العروض المحددة: {featuredCount} / 5
+            <p className="text-gray-500 mt-1">إلا كانو قل من 5، الباقي غادي يتكمل random. الصيدلية ما كتطلعش هنا.</p>
+          </div>
+          <input value={offerSearch} onChange={e => setOfferSearch(e.target.value)} placeholder="قلب على منتج..." className="w-full p-3.5 bg-white border border-orange-100 rounded-2xl font-bold outline-none" />
+          {offerItems.length === 0 && <div className="bg-white p-8 rounded-2xl text-center font-bold">ماكاين والو هنا</div>}
+          {offerItems.map(o => (
+            <OfferCard key={o.type + o.item.id} item={o.item} type={o.type} title={o.title} subtitle={o.subtitle} onSave={updateOffer} />
+          ))}
+        </>
+      ) : tab === 'menu' ? (
         <>
           {filterButtons(menuFilter, setMenuFilter, menu)}
           {menuFiltered.length === 0 && <div className="bg-white p-8 rounded-2xl text-center font-bold">ماكاين والو هنا</div>}
@@ -224,9 +431,9 @@ export default function Admin() {
         </>
       ) : (
         <>
-          <div className="flex gap-2 flex-wrap">
+          <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
             {['all', 'new', 'preparing', 'delivering', 'delivered'].map(s => (
-              <button key={s} onClick={() => setFilter(s)} className={filter === s ? 'bg-jibaw text-white px-4 py-2 rounded-full font-bold' : 'bg-white px-4 py-2 rounded-full font-bold'}>
+              <button key={s} onClick={() => setFilter(s)} className={filter === s ? 'bg-jibaw text-white px-2 py-2.5 rounded-full font-bold text-sm' : 'bg-white px-2 py-2.5 rounded-full font-bold text-sm'}>
                 {s === 'all' ? 'الكل' : STATUS_LABELS[s]}{s !== 'all' && ` (${orders.filter(o => (o.status || 'new') === s).length})`}
               </button>
             ))}
@@ -255,6 +462,14 @@ export default function Admin() {
                     </button>
                   )}
                 </p>
+
+                {media.location && (
+                  <a href={media.location} target="_blank" rel="noreferrer" className="mt-3 flex items-center justify-center gap-2 bg-green-600 text-white py-3 rounded-xl font-black">
+                    <img src={MAP_ICON} alt="الخريطة" className="w-6 h-6 object-contain" />
+                    فتح موقع العميل على الخريطة
+                  </a>
+                )}
+
                 {media.vocal && (
                   <div className="mt-3 bg-orange-50 border border-orange-200 rounded-xl p-3">
                     <b className="text-sm">🎙️ Vocal ديال الكليان</b>
