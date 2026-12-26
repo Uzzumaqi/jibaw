@@ -1,9 +1,6 @@
 import './globals.css'
 import { Tajawal } from 'next/font/google'
-import Header from './Header'
-import WhatsAppButton from './WhatsAppButton'
-import OpenStatus from './OpenStatus'
-import TrackButton from './TrackButton'
+import SiteChrome from './SiteChrome'
 
 const tajawal = Tajawal({
   subsets: ['arabic'],
@@ -24,14 +21,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="ar" dir="rtl">
       <body className={`bg-[#FFF7ED] ${tajawal.className}`}>
-        <Header />
-        <OpenStatus />
-
-        <div className="min-h-screen max-w-[1280px] mx-auto px-3 md:px-6 py-3 pb-24">
-          <main>{children}</main>
-        </div>
-        <TrackButton />
-        <WhatsAppButton />
+        <SiteChrome>{children}</SiteChrome>
       </body>
     </html>
   )

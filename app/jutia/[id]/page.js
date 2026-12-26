@@ -12,9 +12,9 @@ const DEMO = [
 ]
 
 function timeAgo(date) {
-  if (!date) return 'دابا'
+  if (!date) return ' الآن'
   const mins = Math.floor((Date.now() - new Date(date)) / 60000)
-  if (mins < 60) return mins <= 1 ? 'دابا' : `قبل ${mins} دقيقة`
+  if (mins < 60) return mins <= 1 ? ' الآن' : `قبل ${mins} دقيقة`
   const hours = Math.floor(mins / 60)
   if (hours < 24) return hours === 1 ? 'قبل ساعة' : `قبل ${hours} سوايع`
   const days = Math.floor(hours / 24)
@@ -193,14 +193,16 @@ export default function JutiaProductPage() {
               <h1 className="font-black text-2xl md:text-[28px] leading-tight text-[#14213D] break-words">{item.title}</h1>
               <div className="text-[#FF6B00] font-black text-2xl md:text-[28px] leading-tight mt-1">{item.price} <span className="text-lg md:text-xl">درهم</span></div>
             </div>
-            <button type="button" onClick={share} className="shrink-0 w-11 h-11 md:w-10 md:h-10 bg-white md:bg-orange-50 rounded-full grid place-items-center shadow-sm cursor-pointer">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M7 17L17 7" /><path d="M8 7h9v9" /></svg>
+            <button type="button" onClick={share} className="shrink-0 h-10 bg-white md:bg-orange-50 rounded-full flex items-center gap-1.5 px-3.5 shadow-sm cursor-pointer font-black text-[13px] text-[#14213D] active:scale-95 transition">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF6B00" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></svg>
+              شارك
             </button>
           </div>
 
           <div className="flex gap-2 mt-3 flex-wrap">
             <span className="bg-white md:bg-orange-50 rounded-full px-3.5 py-1.5 font-black text-[13px] shadow-sm md:shadow-none">📍 {item.city || 'بني ملال'}</span>
             <span className="bg-white md:bg-orange-50 rounded-full px-3.5 py-1.5 font-black text-[13px] shadow-sm md:shadow-none">🕐 {timeAgo(item.created_at)}</span>
+            <span className="bg-[#14213D] text-white rounded-full px-3.5 py-1.5 font-black text-[13px] shadow-sm">🚚 يوصلها ليك Jibaw لباب دارك</span>
           </div>
 
           <div className="bg-white md:bg-orange-50/60 rounded-3xl p-3.5 mt-3.5 shadow-sm md:shadow-none">
@@ -242,15 +244,7 @@ export default function JutiaProductPage() {
             </div>
           )}
 
-          <div className="bg-[#14213D] rounded-3xl p-3.5 mt-4 flex items-center gap-3">
-            <span className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-xl shrink-0">🚚</span>
-            <div>
-              <div className="text-white font-black text-lg leading-tight">يوصلها ليك Jibaw</div>
-              <div className="text-white/70 font-bold text-[13px]">لباب دارك</div>
-            </div>
-          </div>
-
-          <a href={phone ? `https://wa.me/${phone}?text=${waText}` : '#'} target="_blank" rel="noreferrer" className="block text-center bg-[#FF6B00] text-white rounded-3xl py-3.5 mt-2.5 shadow-lg shadow-orange-200">
+          <a href={phone ? `https://wa.me/${phone}?text=${waText}` : '#'} target="_blank" rel="noreferrer" className="block text-center bg-[#FF6B00] text-white rounded-3xl py-3.5 mt-4 shadow-lg shadow-orange-200 active:scale-[0.99] transition">
             <span className="font-black text-xl block leading-tight">طلب عبر Jibaw</span>
             <span className="font-bold text-[13px] text-white/85">الدفع عند الاستلام • Jibaw يضمن ليك حقك</span>
           </a>

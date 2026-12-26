@@ -760,30 +760,6 @@ export default function Home() {
         <div className="font-black text-[#FF6B00] text-xl">خليك مرتاح... <span className="text-black">جيب او!</span> هنا باش يجيب ليك كلشي</div>
         <div className="text-gray-700 font-bold mt-1">أكثر من 100 طلب تم توصيله بنجاح في بني ملال</div>
       </section>
-      <footer className="rounded-[24px] mt-4 mb-2 p-5 md:p-8 w-full max-w-full box-border bg-[#FFF1E0] border border-orange-100 text-right">
-        <div className="grid md:grid-cols-3 gap-5">
-          <div>
-            <div className="font-black text-2xl">Jibaw <span className="text-[#FF6B00]">جيب او!</span></div>
-            <p className="text-gray-600 font-bold text-sm mt-1.5">اللي بغيتي، نجيبوه ليك لباب دارك ف بني ملال 🛵</p>
-          </div>
-          <div>
-            <div className="font-black mb-2">شنو عندنا</div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-bold text-gray-600">
-              {cats.map(c => <a key={c.name} href={c.link} className="hover:text-[#FF6B00] cursor-pointer">{c.name}</a>)}
-              <a href="/jutia" className="hover:text-[#FF6B00] cursor-pointer">جوطية Jibaw</a>
-            </div>
-          </div>
-          <div>
-            <div className="font-black mb-2">معلومات</div>
-            <p className="text-sm font-bold text-gray-600">📍 بني ملال، المغرب</p>
-            <p className="text-sm font-bold text-gray-600 mt-1">🛵 التوصيل 10 درهم - الدفع عند الاستلام</p>
-            <a href="/checkout" className="inline-block mt-2.5 bg-[#FF6B00] text-white text-sm font-black px-4 py-2 rounded-full cursor-pointer">طلباتي 📦</a>
-          </div>
-        </div>
-        <div className="border-t border-orange-200 mt-5 pt-3.5 text-center text-xs font-bold text-gray-500">
-          © {new Date().getFullYear()} Jibaw - جيب او! • بني ملال ❤️
-        </div>
-      </footer>
     </div>
   )
 }
