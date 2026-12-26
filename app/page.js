@@ -255,7 +255,7 @@ export default function Home() {
       { text: 'بغيت طاكوس سخون...', glow: null },
       { text: 'بغيت دواء من الصيدلية...', glow: null },
       { text: 'ما بغيتيش تكتب؟ صيفط vocal', glow: 'vocal' },
-      { text: 'ولا صوّر الحاجة اللي بغيتي', glow: 'photo' },
+      { text: 'كتب شنو بغيتي...', glow: 'photo' },
       { text: 'بغيت تقضية الدار كاملة...', glow: null },
     ]
     let p = 0, c = 0, deleting = false, timer
@@ -719,7 +719,7 @@ export default function Home() {
                     : <div className="w-full h-32 md:h-40 bg-[#FFE4C7] flex items-center justify-center text-5xl">🍲</div>}
                 </a>
                 <div className="p-3 text-right">
-                  <a href={`/makla/${item.id}`} className="font-black text-[15px] truncate block">{item.name}</a>
+                  <a href={`/makla/${item.id}`} className="font-black text-[15px] leading-tight line-clamp-2 block">{item.name}</a>
                   <div className="text-gray-500 text-xs font-bold truncate mt-0.5">👤 {item.seller_name || 'Jibaw'} | 📍 {item.city || 'بني ملال'}</div>
                   <div className="flex items-center justify-between mt-2">
                     <div className="text-[#FF6B00] font-black text-lg">{item.price} <span className="text-sm">درهم</span></div>
@@ -756,7 +756,10 @@ export default function Home() {
           ))}
         </div>
       </section>
-
+      <section className="bg-[#FFE4C7] rounded-[24px] mt-4 p-6 text-center">
+        <div className="font-black text-[#FF6B00] text-xl">خليك مرتاح... <span className="text-black">جيب او!</span> هنا باش يجيب ليك كلشي</div>
+        <div className="text-gray-700 font-bold mt-1">أكثر من 100 طلب تم توصيله بنجاح في بني ملال</div>
+      </section>
       <footer className="rounded-[24px] mt-4 mb-2 p-5 md:p-8 w-full max-w-full box-border bg-[#FFF1E0] border border-orange-100 text-right">
         <div className="grid md:grid-cols-3 gap-5">
           <div>

@@ -27,13 +27,8 @@ export default function RootLayout({ children }) {
         <Header />
         <OpenStatus />
 
-        <div className="min-h-screen max-w-[1280px] mx-auto px-3 md:px-6 py-3">
+        <div className="min-h-screen max-w-[1280px] mx-auto px-3 md:px-6 py-3 pb-24">
           <main>{children}</main>
-
-          <footer className="bg-[#FFE4C7] rounded-2xl mt-6 p-6 text-center">
-            <div className="font-black text-jibaw text-xl"> خليك مرتاح... <span className='text-black'>جيب او!</span> هنا باش يجيب ليك كلشي</div>
-            <div className="text-gray-700 mt-1">أكثر من 1000 طلب تم توصيله بنجاح في بني ملال</div>
-          </footer>
         </div>
         <TrackButton />
         <WhatsAppButton />

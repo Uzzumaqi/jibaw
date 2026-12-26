@@ -42,8 +42,8 @@ export default function TrackButton() {
 
   if (!orders.length) return null
   if (pathname?.startsWith('/admin')) return null
+  if (pathname === '/ay-haja' || pathname === '/checkout') return null
   if (orders.length === 1 && pathname === `/track/${orders[0].id}`) return null
-  if (orders.length > 1 && pathname === '/checkout') return null
 
   const many = orders.length > 1
   const href = many ? '/checkout#my-orders' : `/track/${orders[0].id}`

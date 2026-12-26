@@ -82,11 +82,7 @@ export default function AyHaja() {
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       pos => {
-        setLocation({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: Math.round(pos.coords.accuracy),
-        })
+        setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy) })
         setLocating(false)
       },
       () => {
@@ -109,16 +105,13 @@ export default function AyHaja() {
     e.preventDefault()
     setMsg('')
     if (!form.item.trim() && !audioBlob && !photo) {
-      setMsg('كتب شنو بغيتي، ولا صيفط vocal، ولا صورة')
+      setMsg('كتب شنو بغيتي، ولا سجل صوتك، ولا صيفط صورة')
       return
     }
     let cleanPhone = form.phone.replace(/[\s\-\.]/g, '')
     if (cleanPhone.startsWith('+212')) cleanPhone = '0' + cleanPhone.slice(4)
     if (cleanPhone.startsWith('212')) cleanPhone = '0' + cleanPhone.slice(3)
-    if (!/^0[567]\d{8}$/.test(cleanPhone)) {
-      setMsg('رقم الهاتف غير صحيح - مثال: 0612345678')
-      return
-    }
+    if (!/^0[567]\d{8}$/.test(cleanPhone)) { setMsg('رقم الهاتف غير صحيح - مثال: 0612345678'); return }
     if (!form.name.trim()) { setMsg('يرجى كتابة الاسم الكامل'); return }
     if (addressMode === 'address' && !form.address.trim()) { setMsg('يرجى كتابة الحي / العنوان'); return }
     if (addressMode === 'gps' && !location) { setMsg('يرجى إرسال موقعك أولاً، أو اختيار كتابة العنوان'); return }
@@ -133,13 +126,11 @@ export default function AyHaja() {
       let extra = ''
       if (audioBlob) {
         const ext = audioBlob.type.includes('mp4') ? 'mp4' : 'webm'
-        const url = await uploadFile(audioBlob, ext)
-        extra += ` | 🎙️ Vocal: ${url}`
+        extra += ` | 🎙️ Vocal: ${await uploadFile(audioBlob, ext)}`
       }
       if (photo) {
         const ext = (photo.name.split('.').pop() || 'jpg').toLowerCase()
-        const url = await uploadFile(photo, ext)
-        extra += ` | 📷 Photo: ${url}`
+        extra += ` | 📷 Photo: ${await uploadFile(photo, ext)}`
       }
       if (mapsLink) extra += ` | 📍 Localisation: ${mapsLink}`
 
@@ -150,7 +141,7 @@ export default function AyHaja() {
           name: form.name,
           phone: cleanPhone,
           address: finalAddress,
-          note: `📦 أي حاجة: ${form.item || '(vocal / صورة)'} | ملاحظة: ${form.note}${extra}`,
+          note: `📦 أي حاجة: ${form.item || '(صوت / صورة)'} | ملاحظة: ${form.note}${extra}`,
           total: 0,
           website: ''
         })
@@ -175,7 +166,7 @@ export default function AyHaja() {
         <div className="text-6xl">✅</div>
         <h2 className="text-2xl font-black mt-2">وصلنا طلبك!</h2>
         <p className="text-gray-500 mt-2 break-words">
-          بغيتي: <b>{expanded ? (form.item || 'vocal / صورة') : shortText(form.item || 'vocal / صورة', 2)}</b>
+          بغيتي: <b>{expanded ? (form.item || 'صوت / صورة') : shortText(form.item || 'صوت / صورة', 2)}</b>
           {form.item.trim().split(/\s+/).length > 2 && (
             <button onClick={() => setExpanded(!expanded)} className="text-jibaw text-xs font-bold mr-2 cursor-pointer">
               {expanded ? ' ▲ أقل' : ' ▼ المزيد'}
@@ -210,55 +201,63 @@ export default function AyHaja() {
       )}
 
       <div className="relative text-center">
-        <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/donot-know.png" alt="Jibaw" className="h-20 w-auto object-contain m-auto" />
-        <h1 className="text-3xl md:text-5xl font-black leading-tight">
+        <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/donot-know.png" alt="Jibaw" className="h-16 md:h-20 w-auto object-contain m-auto" />
+        <h1 className="text-[26px] md:text-5xl font-black leading-tight whitespace-nowrap">
           <span className="text-jibaw">أي حاجة،</span>{' '}
           <span className="text-gray-800">نجيبوها ليك</span>
         </h1>
         <p className="text-gray-700 mt-3 font-bold">سلام 👋 شنو نجيبو ليك اليوم؟</p>
-        <p className="text-gray-600 text-sm mt-1">كتب، صيفط vocal، ولا صيفط صورة... وحنا نجيبوها ليك لباب دارك.</p>
+        <p className="text-gray-600 text-sm mt-1">كتب، سجل صوتك، ولا صيفط صورة... وحنا نجيبوها ليك لباب دارك.</p>
       </div>
 
       <form onSubmit={submit} className="relative mt-6 bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-orange-200 space-y-4 text-right">
         <div>
           <label className="font-black">شنو بغيتي نجيبو ليك؟</label>
-          <textarea rows={4} maxLength={300} value={form.item} onChange={e => setForm({ ...form, item: e.target.value })} placeholder="مثال: بغيت دواء Paracetamol من صيدلية النور... ولا خليها خاوية و صيفط vocal / صورة" className="w-full mt-2 p-4 border border-orange-200 rounded-2xl outline-none bg-[#FFF7ED] font-bold placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00] box-border" />
+          <textarea rows={4} maxLength={300} value={form.item} onChange={e => setForm({ ...form, item: e.target.value })} placeholder="مثال: بغيت دواء من صيدلية النور..." className="w-full mt-2 p-4 border border-orange-200 rounded-2xl outline-none bg-[#FFF7ED] font-bold placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00] box-border" />
           <p className="text-xs text-gray-400 text-left font-bold">{form.item.length}/300</p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="flex-1 h-px bg-orange-100" />
+          <span className="text-xs font-black text-gray-400">ولا صيفطها بلا ما تكتب</span>
+          <span className="flex-1 h-px bg-orange-100" />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           {!recording ? (
-            <button type="button" onClick={startRecording} className="bg-[#FFF1E0] border border-orange-200 rounded-2xl py-4 font-black flex flex-col items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-95 transition">
-              <span className="w-12 h-12 bg-white rounded-full shadow-sm flex items-center justify-center">
-                <img src={VOCAL_ICON} alt="Vocal" className="w-7 h-7 object-contain" />
+            <button type="button" onClick={startRecording} className={`relative overflow-hidden rounded-[20px] p-4 text-right cursor-pointer shadow-sm active:scale-[0.98] transition border ${audioPreview ? 'bg-green-50 border-green-300' : 'bg-[linear-gradient(160deg,#FFF1E0_0%,#FFE4C7_100%)] border-orange-200'}`}>
+              <span className="absolute -top-6 -left-6 w-20 h-20 rounded-full bg-white/50 pointer-events-none" />
+              <span className="relative w-12 h-12 bg-[#FF6B00] rounded-2xl shadow-md shadow-orange-200 flex items-center justify-center">
+                <img src={VOCAL_ICON} alt="صوت" className="w-7 h-7 object-contain brightness-0 invert" />
               </span>
-              سجل vocal
+              <span className="relative block font-black mt-3">{audioPreview ? 'الصوت واجد ✓' : 'سجل صوتك'}</span>
+              <span className="relative block text-[11px] font-bold text-gray-500 mt-0.5">{audioPreview ? 'برك باش تعاود تسجل' : 'هضر و قول شنو بغيتي'}</span>
             </button>
           ) : (
-            <button type="button" onClick={stopRecording} className="bg-red-500 text-white rounded-2xl py-4 font-black cursor-pointer shadow-sm">
-              <span className="flex items-center justify-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-white animate-ping" />
-                وقف التسجيل
+            <button type="button" onClick={stopRecording} className="relative overflow-hidden bg-red-500 text-white rounded-[20px] p-4 text-right cursor-pointer shadow-sm active:scale-[0.98] transition">
+              <span className="relative w-12 h-12 bg-white rounded-2xl flex items-center justify-center">
+                <span className="w-3.5 h-3.5 rounded-full bg-red-500 animate-ping" />
               </span>
-              <span className="block text-sm mt-1 text-red-100">{seconds} ثانية</span>
+              <span className="relative block font-black mt-3">وقف التسجيل</span>
+              <span className="relative block text-[11px] font-bold text-red-100 mt-0.5">كيتسجل دابا... {seconds} ثانية</span>
             </button>
           )}
 
-          <button type="button" onClick={() => fileRef.current?.click()} className="bg-[#FFF1E0] border border-orange-200 rounded-2xl py-4 font-black flex flex-col items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-95 transition">
-            <span className="w-12 h-12 bg-white rounded-full shadow-sm flex items-center justify-center">
-              <img src={GALLERY_ICON} alt="صورة" className="w-7 h-7 object-contain" />
+          <button type="button" onClick={() => fileRef.current?.click()} className={`relative overflow-hidden rounded-[20px] p-4 text-right cursor-pointer shadow-sm active:scale-[0.98] transition border ${photoPreview ? 'bg-green-50 border-green-300' : 'bg-[linear-gradient(160deg,#FFF1E0_0%,#FFE4C7_100%)] border-orange-200'}`}>
+            <span className="absolute -top-6 -left-6 w-20 h-20 rounded-full bg-white/50 pointer-events-none" />
+            <span className="relative w-12 h-12 bg-[#0A2A5E] rounded-2xl shadow-md shadow-blue-100 flex items-center justify-center">
+              <img src={GALLERY_ICON} alt="صورة" className="w-7 h-7 object-contain brightness-0 invert" />
             </span>
-            صورة / Galerie
+            <span className="relative block font-black mt-3">{photoPreview ? 'الصورة واجدة ✓' : 'صورة من الهاتف'}</span>
+            <span className="relative block text-[11px] font-bold text-gray-500 mt-0.5">{photoPreview ? 'برك باش تبدل الصورة' : 'صوّر الحاجة اللي بغيتي'}</span>
           </button>
           <input ref={fileRef} type="file" accept="image/*" onChange={onPhoto} className="hidden" />
         </div>
 
-        {recording && <p className="text-center text-red-600 font-bold text-sm">كيتسجل دابا... هضر، و ملي تسالي برك على وقف التسجيل</p>}
-
         {audioPreview && !recording && (
-          <div className="bg-white border border-orange-200 rounded-2xl p-3">
+          <div className="bg-[#FFF7ED] border border-orange-200 rounded-2xl p-3">
             <div className="flex justify-between items-center mb-2">
-              <b className="text-sm flex items-center gap-2"><img src={VOCAL_ICON} alt="Vocal" className="w-5 h-5 object-contain" /> الvocal ديالك</b>
+              <b className="text-sm flex items-center gap-2"><img src={VOCAL_ICON} alt="صوت" className="w-5 h-5 object-contain" /> الصوت ديالك</b>
               <button type="button" onClick={() => { setAudioBlob(null); setAudioPreview('') }} className="text-red-500 font-black text-sm cursor-pointer">مسح ✕</button>
             </div>
             <audio controls src={audioPreview} className="w-full" />
@@ -266,7 +265,7 @@ export default function AyHaja() {
         )}
 
         {photoPreview && (
-          <div className="bg-white border border-orange-200 rounded-2xl p-3">
+          <div className="bg-[#FFF7ED] border border-orange-200 rounded-2xl p-3">
             <div className="flex justify-between items-center mb-2">
               <b className="text-sm flex items-center gap-2"><img src={GALLERY_ICON} alt="صورة" className="w-5 h-5 object-contain" /> الصورة ديالك</b>
               <button type="button" onClick={() => { setPhoto(null); setPhotoPreview('') }} className="text-red-500 font-black text-sm cursor-pointer">مسح ✕</button>
@@ -277,9 +276,9 @@ export default function AyHaja() {
 
         <div className="border-t border-orange-100 pt-4 space-y-3">
           <h3 className="font-black text-lg">معلومات التوصيل</h3>
-          <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="الاسم الكامل *" className="w-full p-3 border rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
-          <input type="tel" inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className="w-full p-3 border rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
-          <input value="بني ملال" disabled className="w-full p-3 border rounded-xl bg-gray-50 box-border" />
+          <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="الاسم الكامل *" className="w-full p-3 border border-orange-200 rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
+          <input type="tel" inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="رقم الهاتف - 0612345678 *" className="w-full p-3 border border-orange-200 rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
+          <input value="بني ملال" disabled className="w-full p-3 border border-orange-100 rounded-xl bg-gray-50 box-border" />
 
           <div>
             <p className="font-black text-sm mb-2">عنوان التوصيل</p>
@@ -295,7 +294,7 @@ export default function AyHaja() {
           </div>
 
           {addressMode === 'address' ? (
-            <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="الحي / العنوان *" className="w-full p-3 border rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
+            <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="الحي / العنوان *" className="w-full p-3 border border-orange-200 rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
           ) : (
             <div className="space-y-2">
               {!location ? (
@@ -320,11 +319,11 @@ export default function AyHaja() {
                 </div>
               )}
               {locMsg && <p className="text-red-500 font-bold text-sm">{locMsg}</p>}
-              <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="تفاصيل إضافية: الطابق، لون الباب، علامة قريبة... (اختياري)" className="w-full p-3 border rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
+              <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="تفاصيل إضافية: الطابق، لون الباب، علامة قريبة... (اختياري)" className="w-full p-3 border border-orange-200 rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
             </div>
           )}
 
-          <input maxLength={100} value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري)" className="w-full p-3 border rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
+          <input maxLength={100} value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري)" className="w-full p-3 border border-orange-200 rounded-xl box-border outline-none focus:ring-2 focus:ring-[#FF6B00]" />
         </div>
 
         <div className="bg-orange-50 border-2 border-jibaw p-4 rounded-2xl">
@@ -333,7 +332,7 @@ export default function AyHaja() {
         </div>
 
         <button disabled={loading || recording} className="w-full bg-[#F97316] text-white py-4 rounded-xl font-black text-lg cursor-pointer shadow-sm active:scale-[0.99] transition">
-          {loading ? 'كانصيفطو... ⏳' : 'اطلب دابا - صيفط الطلب ›'}
+          {loading ? 'كانصيفطو... ⏳' : 'صيفط الطلب ›'}
         </button>
       </form>
     </div>

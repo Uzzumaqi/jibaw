@@ -29,7 +29,7 @@ export default function HeaderSearch() {
           <input
             value={q}
             onChange={e => setQ(e.target.value)}
-            placeholder="قلب على طاكوس، دواء، تقضية..."
+            placeholder="قلب على طاكوس، دواء..."
             className="w-full min-w-0 bg-transparent outline-none text-sm font-bold placeholder:text-gray-400"
           />
           {q && (
