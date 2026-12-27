@@ -54,6 +54,12 @@ export default function BranchPage() {
   const [msg, setMsg] = useState('')
   const [done, setDone] = useState(false)
   const [photos, setPhotos] = useState([])
+  const [hasSizes, setHasSizes] = useState(false)
+  const [formSizes, setFormSizes] = useState([
+    { label: 'صغير', price: '', on: true },
+    { label: 'متوسط', price: '', on: true },
+    { label: 'كبير', price: '', on: false },
+  ])
   const formCats = FORM_CATS[branch] || []
   const [form, setForm] = useState({ name: '', price: '', category: '', description: '', seller_name: '', seller_phone: '', city: 'بني ملال' })
   const timerRef = useRef(null)
@@ -62,6 +68,8 @@ export default function BranchPage() {
   const showRating = branch !== 'saydaliya'
   const showSell = branch !== 'saydaliya'
   const filterActive = sort !== 'newest' || showMode !== 'all'
+
+  const getSizes = item => Array.isArray(item?.sizes) ? item.sizes.filter(s => s?.label && Number(s.price) > 0) : []
 
   useEffect(() => {
     load()
@@ -155,6 +163,10 @@ export default function BranchPage() {
     if (phone.startsWith('212')) phone = '0' + phone.slice(3)
     if (!/^0[567]\d{8}$/.test(phone)) { setMsg('رقم الهاتف غير صحيح - مثال: 0612345678'); return }
     if (!photos.length) { setMsg('زيد صورة ديال الحاجة'); return }
+    const sizes = branch === 'makla' && hasSizes
+      ? formSizes.filter(s => s.on && Number(s.price) > 0).map(s => ({ label: s.label, price: Number(s.price) }))
+      : []
+    if (branch === 'makla' && hasSizes && sizes.length < 2) { setMsg('ختار على الأقل جوج أحجام و دير الثمن ديال كل واحد'); return }
     setSending(true)
     try {
       const urls = []
@@ -166,7 +178,9 @@ export default function BranchPage() {
         urls.push(supabase.storage.from('ay-haja').getPublicUrl(path).data.publicUrl)
       }
       const { error } = await supabase.from('menu_items').insert({
-        name: form.name.trim(), description: form.description.trim(), price: Number(form.price),
+        name: form.name.trim(), description: form.description.trim(),
+        price: sizes.length ? Math.min(...sizes.map(s => s.price)) : Number(form.price),
+        sizes: sizes.length ? sizes : null,
         category: form.category || formCats[0] || null, branch,
         image_url: urls[0], images: urls,
         seller_name: form.seller_name.trim(), seller_phone: phone, city: form.city.trim() || 'بني ملال',
@@ -267,6 +281,7 @@ export default function BranchPage() {
             const idx = imgIdx[item.id] || 0
             const isFav = favs.includes(item.id)
             const r = ratingsMap[item.id]
+            const sizes = getSizes(item)
             return (
               <div key={item.id} className="bg-white rounded-[20px] overflow-hidden shadow-sm border border-orange-100 min-w-0">
                 <div className="relative">
@@ -285,6 +300,7 @@ export default function BranchPage() {
                   <button type="button" onClick={() => toggleFav(item.id)} className="absolute top-2 left-2 w-8 h-8 bg-white rounded-full grid place-items-center shadow cursor-pointer">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill={isFav ? '#EF4444' : 'none'} stroke={isFav ? '#EF4444' : '#4B5563'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
                   </button>
+                  {sizes.length > 0 && <span className="absolute bottom-2 right-2 bg-[#FF6B00] text-white text-[11px] font-black px-2 py-0.5 rounded-full shadow">عندو أحجام</span>}
                   {imgs.length > 1 && (
                     <>
                       <span className="absolute top-2 right-2 bg-black/50 text-white text-[11px] font-black px-2 py-0.5 rounded-full">{idx + 1}/{imgs.length}</span>
@@ -310,10 +326,18 @@ export default function BranchPage() {
                     )}
                   </Link>
                   <div className="flex items-center justify-between mt-1.5">
-                    <div className="text-[#FF6B00] font-black text-base md:text-lg">{item.price} <span className="text-xs md:text-sm">درهم</span></div>
-                    <button type="button" onClick={() => addToCart(item)} className="cursor-pointer shrink-0 active:scale-90 transition-transform">
-                      <img src="/plus.png" alt="أضف" className="w-7 h-7 md:w-8 md:h-8 object-contain block" />
-                    </button>
+                    <div className="text-[#FF6B00] font-black text-base md:text-lg">
+                      {sizes.length ? `ابتداءً من ${Math.min(...sizes.map(s => Number(s.price)))}` : item.price} <span className="text-xs md:text-sm">درهم</span>
+                    </div>
+                    {sizes.length ? (
+                      <Link href={`/${branch}/${item.id}`} className="cursor-pointer shrink-0 active:scale-90 transition-transform">
+                        <img src="/plus.png" alt="أضف" className="w-7 h-7 md:w-8 md:h-8 object-contain block" />
+                      </Link>
+                    ) : (
+                      <button type="button" onClick={() => addToCart(item)} className="cursor-pointer shrink-0 active:scale-90 transition-transform">
+                        <img src="/plus.png" alt="أضف" className="w-7 h-7 md:w-8 md:h-8 object-contain block" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -324,7 +348,7 @@ export default function BranchPage() {
 
       <div className={`grid gap-3 mt-6 ${showSell ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {showSell && (
-          <button type="button" onClick={() => { setShowForm(true); setDone(false); setForm(f => ({ ...f, category: formCats[0] || '' })) }}
+          <button type="button" onClick={() => { setShowForm(true); setDone(false); setMsg(''); setHasSizes(false); setFormSizes([{ label: 'صغير', price: '', on: true }, { label: 'متوسط', price: '', on: true }, { label: 'كبير', price: '', on: false }]); setForm(f => ({ ...f, category: formCats[0] || '' })) }}
             className="bg-[#FF6B00] rounded-[24px] p-4 text-center text-white cursor-pointer shadow-lg shadow-orange-200 min-w-0">
             <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="w-10 h-10 object-contain mx-auto" />
             <div className="font-black text-base md:text-lg mt-1">{info.sell}</div>
@@ -386,12 +410,42 @@ export default function BranchPage() {
                     <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="اسم المنتج :" className={inputCls} />
                   </div>
                   <div>
-                    <label className="font-black block mb-2">الثمن بالدرهم</label>
+                    <label className="font-black block mb-2">الثمن بالدرهم {branch === 'makla' && hasSizes && <span className="text-gray-400 text-sm">(غادي يتخاد من أصغر حجم)</span>}</label>
                     <div className="relative">
-                      <input required type="number" min="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder="مثلا: 50" className={inputCls} />
+                      <input required={!(branch === 'makla' && hasSizes)} disabled={branch === 'makla' && hasSizes} type="number" min="1" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder="مثلا: 50" className={inputCls + ' disabled:opacity-50'} />
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 bg-orange-100 text-[#FF6B00] font-black text-sm px-3 py-1 rounded-full">د.م.</span>
                     </div>
                   </div>
+
+                  {branch === 'makla' && (
+                    <div className="bg-white rounded-3xl p-4 shadow-sm">
+                      <button type="button" onClick={() => setHasSizes(!hasSizes)} className="w-full flex items-center justify-between gap-2 cursor-pointer text-right">
+                        <span className="font-black">عندو أحجام؟ <span className="text-gray-400 text-sm">(صغير / متوسط / كبير)</span></span>
+                        <span className={`shrink-0 w-12 h-7 rounded-full p-1 transition ${hasSizes ? 'bg-[#FF6B00]' : 'bg-gray-200'}`}>
+                          <span className={`block w-5 h-5 bg-white rounded-full shadow transition ${hasSizes ? '-translate-x-5' : ''}`} />
+                        </span>
+                      </button>
+                      {hasSizes && (
+                        <div className="space-y-2 mt-4">
+                          {formSizes.map((s, i) => (
+                            <div key={s.label} className={`flex items-center gap-2 rounded-2xl border-2 p-2 transition ${s.on ? 'border-[#FF6B00] bg-[#FFF1E0]' : 'border-gray-100 bg-gray-50 opacity-60'}`}>
+                              <button type="button" onClick={() => setFormSizes(formSizes.map((x, j) => j === i ? { ...x, on: !x.on } : x))}
+                                className={`w-7 h-7 shrink-0 rounded-lg grid place-items-center font-black text-sm cursor-pointer ${s.on ? 'bg-[#FF6B00] text-white' : 'bg-white border-2 border-gray-200 text-transparent'}`}>✓</button>
+                              <span className="font-black w-14 shrink-0">{s.label}</span>
+                              <div className="relative flex-1">
+                                <input type="number" min="1" disabled={!s.on} value={s.price}
+                                  onChange={e => setFormSizes(formSizes.map((x, j) => j === i ? { ...x, price: e.target.value } : x))}
+                                  placeholder="الثمن" className="w-full bg-white rounded-xl px-3 py-2.5 font-bold text-right outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00] disabled:bg-gray-100" />
+                                <span className="absolute left-2 top-1/2 -translate-y-1/2 bg-orange-100 text-[#FF6B00] font-black text-xs px-2 py-0.5 rounded-full">د.م.</span>
+                              </div>
+                            </div>
+                          ))}
+                          <p className="text-xs font-bold text-gray-500">ختار غير الأحجام اللي عندك، و دير الثمن ديال كل واحد. مثلا غير صغير و كبير.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {formCats.length > 0 && (
                     <div>
                       <label className="font-black block mb-2">التصنيف</label>

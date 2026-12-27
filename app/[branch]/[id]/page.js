@@ -17,6 +17,8 @@ const BRANCHES = {
   cakes: { title: 'كيك / عيد ميلاد', emoji: '🎂' },
 }
 
+const getSizes = item => Array.isArray(item?.sizes) ? item.sizes.filter(s => s?.label && Number(s.price) > 0) : []
+
 export default function ProductPage() {
   const { branch, id } = useParams()
   const [item, setItem] = useState(null)
@@ -25,6 +27,7 @@ export default function ProductPage() {
   const [imgIdx, setImgIdx] = useState(0)
   const [isFav, setIsFav] = useState(false)
   const [qty, setQty] = useState(1)
+  const [selSize, setSelSize] = useState(0)
   const [showCart, setShowCart] = useState(false)
   const [cartQty, setCartQty] = useState(0)
   const [avg, setAvg] = useState(0)
@@ -47,6 +50,11 @@ export default function ProductPage() {
   const scrollRef = useRef(null)
   const similarRef = useRef(null)
   const cartTimerRef = useRef(null)
+
+  const sizes = getSizes(item)
+  const size = sizes[selSize] || null
+  const price = size ? Number(size.price) : Number(item?.price || 0)
+  const displayName = size ? `${item?.name} (${size.label})` : item?.name
 
   useEffect(() => {
     const update = () => setIsOpen(getJibawStatus().isOpen)
@@ -74,11 +82,7 @@ export default function ProductPage() {
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       pos => {
-        setLocation({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: Math.round(pos.coords.accuracy),
-        })
+        setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy) })
         setLocating(false)
       },
       () => {
@@ -92,6 +96,10 @@ export default function ProductPage() {
   useEffect(() => { load() }, [branch, id])
 
   async function load() {
+    setLoading(true)
+    setSelSize(0)
+    setQty(1)
+    setImgIdx(0)
     const { data } = await supabase.from('menu_items').select('*').eq('id', id).eq('branch', branch).single()
     setItem(data || null)
     if (data) loadSimilar(data)
@@ -104,26 +112,12 @@ export default function ProductPage() {
   }
 
   async function loadSimilar(current) {
-    let query = supabase.from('menu_items').select('*')
-      .eq('branch', branch)
-      .eq('is_available', true)
-      .neq('id', current.id)
+    let query = supabase.from('menu_items').select('*').eq('branch', branch).eq('is_available', true).neq('id', current.id)
     if (current.category) query = query.eq('category', current.category)
     const { data } = await query.limit(8)
-
-    if (data && data.length >= 4) {
-      setSimilar(data)
-      return
-    }
-
-    const { data: fallback } = await supabase.from('menu_items').select('*')
-      .eq('branch', branch)
-      .eq('is_available', true)
-      .neq('id', current.id)
-      .limit(8)
-
-    const merged = [...(data || []), ...(fallback || [])]
-      .filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i)
+    if (data && data.length >= 4) { setSimilar(data); return }
+    const { data: fallback } = await supabase.from('menu_items').select('*').eq('branch', branch).eq('is_available', true).neq('id', current.id).limit(8)
+    const merged = [...(data || []), ...(fallback || [])].filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i)
     setSimilar(merged.slice(0, 8))
   }
 
@@ -132,10 +126,7 @@ export default function ProductPage() {
     if (data && data.length) {
       setCount(data.length)
       setAvg(data.reduce((s, r) => s + r.rating, 0) / data.length)
-    } else {
-      setCount(0)
-      setAvg(0)
-    }
+    } else { setCount(0); setAvg(0) }
   }
 
   function toggleFav() {
@@ -150,10 +141,12 @@ export default function ProductPage() {
   function addToCart() {
     let cart = []
     try { cart = JSON.parse(localStorage.getItem('jibaw_cart') || '[]') } catch {}
-    const found = cart.find(i => i.id === item.id)
+    const key = size ? `${item.id}__${size.label}` : item.id
+    const entry = { ...item, id: key, item_id: item.id, name: displayName, price, size: size?.label || null }
+    const found = cart.find(i => i.id === key)
     const next = found
-      ? cart.map(i => i.id === item.id ? { ...i, qty: (i.qty || 1) + qty } : i)
-      : [...cart, { ...item, qty }]
+      ? cart.map(i => i.id === key ? { ...i, qty: (i.qty || 1) + qty } : i)
+      : [...cart, { ...entry, qty }]
     localStorage.setItem('jibaw_cart', JSON.stringify(next))
     window.dispatchEvent(new Event('cart-updated'))
     setCartQty(next.reduce((s, i) => s + (i.qty || 1), 0))
@@ -168,25 +161,16 @@ export default function ProductPage() {
     let phone = buyForm.phone.replace(/[\s\-\.]/g, '')
     if (phone.startsWith('+212')) phone = '0' + phone.slice(4)
     if (phone.startsWith('212')) phone = '0' + phone.slice(3)
-    if (!/^0[567]\d{8}$/.test(phone)) {
-      setBuyMsg('رقم الهاتف غير صحيح - مثال: 0612345678')
-      return
-    }
-    if (addressMode === 'address' && !buyForm.address.trim()) {
-      setBuyMsg('يرجى كتابة الحي / العنوان')
-      return
-    }
-    if (addressMode === 'gps' && !location) {
-      setBuyMsg('يرجى إرسال موقعك أولاً، أو اختيار كتابة العنوان')
-      return
-    }
+    if (!/^0[567]\d{8}$/.test(phone)) { setBuyMsg('رقم الهاتف غير صحيح - مثال: 0612345678'); return }
+    if (addressMode === 'address' && !buyForm.address.trim()) { setBuyMsg('يرجى كتابة الحي / العنوان'); return }
+    if (addressMode === 'gps' && !location) { setBuyMsg('يرجى إرسال موقعك أولاً، أو اختيار كتابة العنوان'); return }
 
     const mapsLink = location ? `https://www.google.com/maps?q=${location.lat},${location.lng}` : ''
     const finalAddress = addressMode === 'gps'
       ? `الموقع الجغرافي${buyForm.address.trim() ? ' - ' + buyForm.address.trim() : ''}`
       : buyForm.address.trim()
 
-    const total = item.price * qty + 10
+    const total = price * qty + 10
     setBuying(true)
     try {
       const res = await fetch('/api/orders', {
@@ -196,17 +180,13 @@ export default function ProductPage() {
           name: buyForm.name,
           phone,
           address: finalAddress,
-          note: `Items: ${item.name} x${qty} | ${buyForm.note}${mapsLink ? ` | 📍 Localisation: ${mapsLink}` : ''}`,
+          note: `Items: ${displayName} x${qty} | ${buyForm.note}${mapsLink ? ` | 📍 Localisation: ${mapsLink}` : ''}`,
           total,
           website: '',
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok || !data.order?.id) {
-        setBuyMsg(data.error || 'حدث خطأ - حاول مرة أخرى')
-        setBuying(false)
-        return
-      }
+      if (!res.ok || !data.order?.id) { setBuyMsg(data.error || 'حدث خطأ - حاول مرة أخرى'); setBuying(false); return }
       try {
         localStorage.setItem('jibaw_last_branches', JSON.stringify([branch]))
         localStorage.setItem('jibaw_last_order_id', data.order.id)
@@ -225,11 +205,7 @@ export default function ProductPage() {
     setRatingMsg('')
     if (!myRating) { setRatingMsg('ختار شحال من نجمة'); return }
     if (!code.trim()) { setRatingMsg('دخل الكود ديال التقييم'); return }
-    const { data, error } = await supabase.rpc('submit_menu_rating', {
-      p_item_id: Number(id),
-      p_code: code.trim(),
-      p_rating: myRating,
-    })
+    const { data, error } = await supabase.rpc('submit_menu_rating', { p_item_id: Number(id), p_code: code.trim(), p_rating: myRating })
     if (error || !data) { setRatingMsg('الكود غلط ولا تستعمل من قبل'); return }
     setRatingDone(true)
     loadRatings()
@@ -246,7 +222,7 @@ export default function ProductPage() {
   )
 
   const imgs = Array.isArray(item.images) && item.images.length ? item.images : (item.image_url ? [item.image_url] : [])
-  const buyTotal = item.price * qty + 10
+  const buyTotal = price * qty + 10
   const buyInputCls = "w-full bg-white rounded-2xl px-4 py-3.5 font-bold text-right outline-none shadow-sm placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00]"
 
   return (
@@ -280,11 +256,10 @@ export default function ProductPage() {
             ) : (
               <div className="flex w-full h-72 md:h-96 items-center justify-center text-8xl bg-[#FFE4C7]">{info.emoji}</div>
             )}
-
             <button type="button" onClick={toggleFav} className="absolute top-3 left-3 w-10 h-10 bg-white rounded-full grid place-items-center shadow cursor-pointer">
               <svg width="19" height="19" viewBox="0 0 24 24" fill={isFav ? '#EF4444' : 'none'} stroke={isFav ? '#EF4444' : '#4B5563'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
             </button>
-
+            {sizes.length > 0 && <span className="absolute bottom-3 right-3 bg-[#FF6B00] text-white text-xs font-black px-3 py-1 rounded-full shadow">عندو أحجام</span>}
             {imgs.length > 1 && (
               <>
                 <span className="absolute top-3 right-3 bg-black/50 text-white text-xs font-black px-2.5 py-1 rounded-full">{imgIdx + 1}/{imgs.length}</span>
@@ -300,7 +275,6 @@ export default function ProductPage() {
               </>
             )}
           </div>
-
           {imgs.length > 1 && (
             <div className="flex gap-2 p-2 bg-white overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {imgs.map((src, i) => (
@@ -324,7 +298,7 @@ export default function ProductPage() {
             </div>
           )}
 
-          <div className="text-[#FF6B00] font-black text-3xl mt-3">{item.price} <span className="text-lg">درهم</span></div>
+          <div className="text-[#FF6B00] font-black text-3xl mt-3">{price} <span className="text-lg">درهم</span></div>
 
           <div className="text-gray-500 font-bold mt-2 truncate">
             👤 {item.seller_name || 'JIBAW - جيب او!'} <span className="text-gray-300">|</span> 📍 {item.city || 'بني ملال'}
@@ -332,6 +306,22 @@ export default function ProductPage() {
 
           {item.description && (
             <p className="text-gray-700 font-bold leading-relaxed mt-4 whitespace-pre-line break-words">{item.description}</p>
+          )}
+
+          {sizes.length > 0 && (
+            <div className="mt-5">
+              <p className="font-black mb-2">ختار الحجم</p>
+              <div className="grid grid-cols-3 gap-2">
+                {sizes.map((s, i) => (
+                  <button key={i} type="button" onClick={() => setSelSize(i)}
+                    className={`relative rounded-2xl border-2 p-3 cursor-pointer transition active:scale-95 ${i === selSize ? 'border-[#FF6B00] bg-[#FFF1E0] shadow-sm' : 'border-gray-200 bg-white'}`}>
+                    {i === selSize && <span className="absolute -top-2 -left-2 w-5 h-5 bg-[#FF6B00] text-white rounded-full grid place-items-center text-[11px] font-black shadow">✓</span>}
+                    <div className="font-black">{s.label}</div>
+                    <div className={`font-black text-sm mt-0.5 ${i === selSize ? 'text-[#FF6B00]' : 'text-gray-500'}`}>{s.price} درهم</div>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
 
           <div className="flex items-stretch gap-2.5 mt-6">
@@ -375,18 +365,26 @@ export default function ProductPage() {
             </div>
           </div>
           <div ref={similarRef} className="flex gap-2.5 mt-3 overflow-x-auto pb-1 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {similar.map(p => (
-              <Link key={p.id} href={`/${branch}/${p.id}`} className="shrink-0 w-[148px] md:w-[180px] snap-start bg-white rounded-[20px] overflow-hidden border border-orange-100 shadow-sm">
-                {p.image_url
-                  ? <img src={p.image_url} alt={p.name} loading="lazy" decoding="async" className="w-full h-28 md:h-36 object-cover" />
-                  : <div className="w-full h-28 md:h-36 bg-[#FFE4C7] flex items-center justify-center text-5xl">{info.emoji}</div>}
-                <div className="p-2.5">
-                  <div className="font-black text-sm truncate">{p.name}</div>
-                  <div className="text-gray-500 text-[11px] font-bold truncate mt-0.5">👤 {p.seller_name || 'Jibaw'} | 📍 {p.city || 'بني ملال'}</div>
-                  <div className="text-[#FF6B00] font-black mt-1">{p.price} <span className="text-xs">درهم</span></div>
-                </div>
-              </Link>
-            ))}
+            {similar.map(p => {
+              const pSizes = getSizes(p)
+              return (
+                <Link key={p.id} href={`/${branch}/${p.id}`} className="shrink-0 w-[148px] md:w-[180px] snap-start bg-white rounded-[20px] overflow-hidden border border-orange-100 shadow-sm">
+                  <div className="relative">
+                    {p.image_url
+                      ? <img src={p.image_url} alt={p.name} loading="lazy" decoding="async" className="w-full h-28 md:h-36 object-cover" />
+                      : <div className="w-full h-28 md:h-36 bg-[#FFE4C7] flex items-center justify-center text-5xl">{info.emoji}</div>}
+                    {pSizes.length > 0 && <span className="absolute bottom-2 right-2 bg-[#FF6B00] text-white text-[11px] font-black px-2 py-0.5 rounded-full shadow">عندو أحجام</span>}
+                  </div>
+                  <div className="p-2.5">
+                    <div className="font-black text-sm truncate">{p.name}</div>
+                    <div className="text-gray-500 text-[11px] font-bold truncate mt-0.5">👤 {p.seller_name || 'Jibaw'} | 📍 {p.city || 'بني ملال'}</div>
+                    <div className="text-[#FF6B00] font-black mt-1">
+                      {pSizes.length ? `ابتداءً من ${Math.min(...pSizes.map(s => Number(s.price)))}` : p.price} <span className="text-xs">درهم</span>
+                    </div>
+                  </div>
+                </Link>
+              )
+            })}
           </div>
         </section>
       )}
@@ -439,8 +437,8 @@ export default function ProductPage() {
               <div className="bg-white rounded-2xl p-3.5 mt-4 shadow-sm flex items-center gap-3">
                 {imgs[0] && <img src={imgs[0]} alt={item.name} className="w-16 h-16 rounded-xl object-cover shrink-0" />}
                 <div className="flex-1 min-w-0 text-right">
-                  <div className="font-black truncate">{item.name}</div>
-                  <div className="text-gray-500 text-sm font-bold">{item.price} درهم × {qty}</div>
+                  <div className="font-black truncate">{displayName}</div>
+                  <div className="text-gray-500 text-sm font-bold">{price} درهم × {qty}</div>
                 </div>
                 <div className="text-left shrink-0">
                   <div className="text-gray-500 text-xs font-bold">+ توصيل 10 درهم</div>

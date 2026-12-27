@@ -24,7 +24,7 @@ export default function Footer() {
             <img src="/logo.jpeg" alt="Jibaw" className="h-9 md:h-11 w-auto max-w-[100px] object-contain block" />
           </span>
           <div className="min-w-0">
-            <div className="font-black text-xl md:text-2xl leading-tight text-[#14213D]">Jibaw</div>
+            <div className="font-black text-xl md:text-2xl leading-tight text-[#14213D]">جيب<span className="text-[#FF6B00]"> او! </span></div>
             <div className="text-gray-600 font-bold text-[11px] md:text-xs">اللي بغيتي، نجيبوه ليك لباب دارك</div>
           </div>
         </div>
