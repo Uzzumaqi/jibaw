@@ -79,6 +79,24 @@ export default function BranchPage() {
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }
   }, [branch])
 
+  useEffect(() => {
+    if (!showForm) return
+    const y = window.scrollY
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${y}px`
+    document.body.style.left = '0'
+    document.body.style.right = '0'
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.position = ''
+      document.body.style.top = ''
+      document.body.style.left = ''
+      document.body.style.right = ''
+      document.body.style.overflow = ''
+      window.scrollTo(0, y)
+    }
+  }, [showForm])
+
   async function load() {
     setLoading(true)
     const { data } = await supabase.from('menu_items').select('*').eq('branch', branch).eq('is_available', true).order('name')
@@ -365,21 +383,21 @@ export default function BranchPage() {
       </div>
 
       {showForm && showSell && (
-        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end md:items-center justify-center p-0 md:p-3" onClick={() => setShowForm(false)}>
-          <div className="bg-[linear-gradient(180deg,#FFF7ED_0%,#FFE8D2_100%)] rounded-t-[28px] md:rounded-[28px] w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="max-h-[94vh] overflow-y-auto p-5 m-1.5 [direction:ltr] [&>*]:[direction:rtl] [scrollbar-width:thin] [scrollbar-color:#FF6B00_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[#FF6B00] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
+        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end md:items-center justify-center p-0 md:p-3 overscroll-none" onClick={() => setShowForm(false)}>
+          <div className="relative bg-[linear-gradient(180deg,#FFF7ED_0%,#FFE8D2_100%)] rounded-t-[28px] md:rounded-[28px] w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
+            <button type="button" onClick={() => setShowForm(false)} className="absolute top-4 left-4 z-20 w-9 h-9 bg-white rounded-full font-black text-gray-500 cursor-pointer shadow">✕</button>
+            <div className="max-h-[94dvh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-5 m-1.5 [direction:ltr] [&>*]:[direction:rtl] [scrollbar-width:thin] [scrollbar-color:#FF6B00_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[#FF6B00] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
               {done ? (
                 <div className="text-center py-10">
                   <div className="text-6xl">✅</div>
-                  <h2 className="font-black text-xl mt-2">وصلاتنا حاجتك!</h2>
+                  <h2 className="font-black text-xl mt-2 px-10">وصلاتنا حاجتك!</h2>
                   <p className="text-gray-500 font-bold text-sm mt-1">غادي نراجعوها و نعيطو ليك، و ملي توافق غادي تبان هنا و حنا نتكلفو بالتوصيل.</p>
                   <button type="button" onClick={() => setShowForm(false)} className="mt-4 bg-[#FF6B00] text-white font-black px-6 py-3 rounded-full cursor-pointer">صافي</button>
                 </div>
               ) : (
                 <form onSubmit={submit} className="space-y-4">
                   <div className="relative text-center">
-                    <button type="button" onClick={() => setShowForm(false)} className="absolute left-0 top-0 w-9 h-9 bg-white rounded-full font-black text-gray-500 cursor-pointer shadow-sm">✕</button>
-                    <h2 className="font-black text-2xl md:text-3xl text-[#14213D]">{info.sell} في <span className="text-[#FF6B00]">Jibaw</span> {info.emoji}</h2>
+                    <h2 className="font-black text-2xl md:text-3xl text-[#14213D] px-10">{info.sell} في <span className="text-[#FF6B00]">Jibaw</span> {info.emoji}</h2>
                     <p className="font-bold text-gray-600 mt-1">حط صور، حدد الثمن، وحنا نتكلفو بالتوصيل!</p>
                   </div>
                   <div className="grid grid-cols-3 gap-2">

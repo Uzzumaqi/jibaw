@@ -24,11 +24,69 @@ function extractMedia(note) {
   return { text, vocal, photo, location }
 }
 
+const getSizes = item => Array.isArray(item?.sizes) ? item.sizes.filter(s => s?.label && Number(s.price) > 0) : []
+
+function SizesEditor({ item, onSave }) {
+  const existing = getSizes(item)
+  const [hasSizes, setHasSizes] = useState(existing.length > 0)
+  const [sizes, setSizes] = useState(['صغير', 'متوسط', 'كبير'].map(label => {
+    const found = existing.find(s => s.label === label)
+    return { label, price: found?.price || '', on: !!found }
+  }))
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  async function save() {
+    const clean = hasSizes
+      ? sizes.filter(s => s.on && Number(s.price) > 0).map(s => ({ label: s.label, price: Number(s.price) }))
+      : []
+    if (hasSizes && clean.length < 2) { alert('ختار على الأقل جوج أحجام و دير الثمن ديال كل واحد'); return }
+    setSaving(true)
+    await onSave('menu', item, {
+      sizes: clean.length ? clean : null,
+      price: clean.length ? Math.min(...clean.map(s => s.price)) : item.price,
+    })
+    setSaving(false)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+  }
+
+  return (
+    <div className="bg-orange-50 border border-orange-100 rounded-2xl p-3 mt-3">
+      <button type="button" onClick={() => setHasSizes(!hasSizes)} className="w-full flex items-center justify-between gap-2 cursor-pointer text-right">
+        <span className="font-black text-sm">عندو أحجام؟ {existing.length > 0 && <span className="text-[#FF6B00]">({existing.map(s => `${s.label} ${s.price}`).join(' / ')})</span>}</span>
+        <span className={`shrink-0 w-11 h-6 rounded-full p-1 transition ${hasSizes ? 'bg-[#FF6B00]' : 'bg-gray-200'}`}>
+          <span className={`block w-4 h-4 bg-white rounded-full shadow transition ${hasSizes ? '-translate-x-5' : ''}`} />
+        </span>
+      </button>
+      {hasSizes && (
+        <div className="space-y-2 mt-3">
+          {sizes.map((s, i) => (
+            <div key={s.label} className={`flex items-center gap-2 rounded-xl border-2 bg-white p-1.5 ${s.on ? 'border-[#FF6B00]' : 'border-gray-100 opacity-60'}`}>
+              <button type="button" onClick={() => setSizes(sizes.map((x, j) => j === i ? { ...x, on: !x.on } : x))}
+                className={`w-6 h-6 shrink-0 rounded-md grid place-items-center font-black text-xs cursor-pointer ${s.on ? 'bg-[#FF6B00] text-white' : 'bg-white border-2 border-gray-200 text-transparent'}`}>✓</button>
+              <span className="font-black text-sm w-12 shrink-0">{s.label}</span>
+              <input type="number" min="1" disabled={!s.on} value={s.price}
+                onChange={e => setSizes(sizes.map((x, j) => j === i ? { ...x, price: e.target.value } : x))}
+                placeholder="الثمن" className="flex-1 min-w-0 p-2 border rounded-lg font-black text-right outline-none disabled:bg-gray-100" />
+              <span className="text-xs font-black text-gray-400 shrink-0">د.م</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <button type="button" onClick={save} disabled={saving} className="w-full mt-3 py-2.5 rounded-full font-black text-sm bg-gray-800 text-white cursor-pointer">
+        {saving ? 'كانسجلو... ⏳' : saved ? 'تسجل ✅' : 'حفظ الأحجام'}
+      </button>
+    </div>
+  )
+}
+
 function OfferCard({ item, type, title, subtitle, onSave }) {
   const [order, setOrder] = useState(item.featured_order || 0)
   const [oldPrice, setOldPrice] = useState(item.old_price || '')
   const [saving, setSaving] = useState(false)
   const featured = !!item.is_featured
+  const sizes = getSizes(item)
 
   async function save(patch) {
     setSaving(true)
@@ -43,9 +101,10 @@ function OfferCard({ item, type, title, subtitle, onSave }) {
         <div className="min-w-0 flex-1">
           <div className="flex justify-between gap-2">
             <b className="truncate">{title}</b>
-            <span className="font-black text-jibaw shrink-0">{item.price} د.م</span>
+            <span className="font-black text-jibaw shrink-0">{sizes.length ? `ابتداءً من ${Math.min(...sizes.map(s => Number(s.price)))}` : item.price} د.م</span>
           </div>
           <p className="text-gray-500 text-sm">{subtitle}</p>
+          {sizes.length > 0 && <p className="text-xs font-black text-[#FF6B00] mt-0.5">عندو أحجام: {sizes.map(s => `${s.label} ${s.price}`).join(' / ')}</p>}
           <p className="text-xs font-bold mt-1">{featured ? '🔥 كيطلع ف العروض' : 'ما كيطلعش ف العروض المحددة'}</p>
         </div>
       </div>
@@ -142,20 +201,16 @@ export default function Admin() {
       const d = await fetch('/api/orders').then(r => r.json())
       const list = Array.isArray(d) ? d : d.orders || []
       const ids = new Set(list.map(o => o.id))
-
       if (!first && knownOrderIds.current) {
         const fresh = list.filter(o => !knownOrderIds.current.has(o.id))
         if (fresh.length > 0) {
           setNewOrdersCount(c => c + fresh.length)
           playSound()
           if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('📦 طلب جديد - Jibaw', {
-              body: `${fresh[0].name} - ${fresh[0].total} درهم`,
-            })
+            new Notification('📦 طلب جديد - Jibaw', { body: `${fresh[0].name} - ${fresh[0].total} درهم` })
           }
         }
       }
-
       knownOrderIds.current = ids
       setOrders(list)
     } catch {}
@@ -166,15 +221,12 @@ export default function Admin() {
     loadOrders(true)
     fetch('/api/jutia').then(r => r.json()).then(d => setJutia(Array.isArray(d) ? d : []))
     fetch('/api/menu').then(r => r.json()).then(d => setMenu(Array.isArray(d) ? d : []))
-
     const t = setInterval(() => loadOrders(false), 15000)
     return () => clearInterval(t)
   }, [isAdmin])
 
   useEffect(() => {
-    document.title = newOrdersCount > 0
-      ? `(${newOrdersCount}) طلب جديد - Admin`
-      : 'لوحة التحكم - Jibaw'
+    document.title = newOrdersCount > 0 ? `(${newOrdersCount}) طلب جديد - Admin` : 'لوحة التحكم - Jibaw'
   }, [newOrdersCount])
 
   const login = async (e) => {
@@ -189,10 +241,7 @@ export default function Admin() {
   const updateStatus = async (id, status) => {
     setOrders(prev => prev.map(o => o.id === id ? { ...o, status } : o))
     const res = await fetch('/api/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) })
-    if (!res.ok) {
-      alert('ما تبدلش - عاود جرب')
-      loadOrders(true)
-    }
+    if (!res.ok) { alert('ما تبدلش - عاود جرب'); loadOrders(true) }
   }
 
   const deleteOrder = async (id) => {
@@ -300,7 +349,9 @@ export default function Admin() {
 
   const featuredCount = offerItems.filter(o => o.item.is_featured).length
 
-  const sellerCard = (item, title, subtitle, onUpdate, onDelete) => (
+  const sellerCard = (item, title, subtitle, onUpdate, onDelete, showSizes = false) => {
+    const sizes = getSizes(item)
+    return (
     <div key={item.id} className="bg-white p-4 rounded-2xl shadow overflow-hidden">
       <div className="flex gap-3">
         <a href={item.image_url} target="_blank" rel="noreferrer" className="shrink-0">
@@ -309,9 +360,10 @@ export default function Admin() {
         <div className="min-w-0 flex-1">
           <div className="flex justify-between gap-2">
             <b className="truncate">{title}</b>
-            <span className="font-black text-jibaw shrink-0">{item.price} د.م</span>
+            <span className="font-black text-jibaw shrink-0">{sizes.length ? `ابتداءً من ${Math.min(...sizes.map(s => Number(s.price)))}` : item.price} د.م</span>
           </div>
           <p className="text-gray-500 text-sm">{subtitle}</p>
+          {sizes.length > 0 && <p className="text-xs font-black text-[#FF6B00] mt-0.5">عندو أحجام: {sizes.map(s => `${s.label} ${s.price}`).join(' / ')}</p>}
           {item.description && <p className="text-sm mt-1 break-words">{item.description}</p>}
           <p className="text-sm font-bold mt-1">👤 {item.seller_name} - {item.seller_phone}</p>
           <p className="text-xs mt-1 font-bold">الحالة: <span className="text-jibaw">{JUTIA_LABELS[item.status] || item.status}</span></p>
@@ -328,6 +380,8 @@ export default function Admin() {
         </div>
       )}
 
+      {showSizes && item.branch === 'makla' && <SizesEditor item={item} onSave={updateOffer} />}
+
       <div className="flex gap-2 mt-3 flex-wrap">
         <a href={`tel:${item.seller_phone}`} className="px-3 py-1 rounded-full font-bold text-sm bg-gray-800 text-white">📞 عيط</a>
         <a href={`https://wa.me/212${String(item.seller_phone || '').replace(/^0/, '')}`} target="_blank" rel="noreferrer" className="px-3 py-1 rounded-full font-bold text-sm bg-green-500 text-white">واتساب</a>
@@ -338,7 +392,8 @@ export default function Admin() {
         </button>
       </div>
     </div>
-  )
+    )
+  }
 
   const filterButtons = (value, setValue, list) => (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -414,7 +469,8 @@ export default function Admin() {
             item.name,
             `${BRANCH_LABELS[item.branch] || item.branch} - ${item.category || ''} - 📍 ${item.city || 'بني ملال'}`,
             updateMenu,
-            deleteMenu
+            deleteMenu,
+            true
           ))}
         </>
       ) : tab === 'jutia' ? (

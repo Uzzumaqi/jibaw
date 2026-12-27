@@ -24,7 +24,7 @@ export async function GET() {
 export async function PATCH(req) {
   if (!(await isAdmin())) return Response.json({ error: 'غير مسموح' }, { status: 401 })
   const body = await req.json()
-  const { id, status, is_featured, featured_order, old_price } = body
+  const { id, status, is_featured, featured_order, old_price, sizes } = body
   if (!id) return Response.json({ error: 'id na9s' }, { status: 400 })
 
   const update = {}
@@ -58,6 +58,29 @@ export async function PATCH(req) {
       const n = Number(old_price)
       if (!Number.isFinite(n) || n <= 0) return Response.json({ error: 'old_price ghalet' }, { status: 400 })
       update.old_price = n
+    }
+  }
+
+  if (sizes !== undefined) {
+    const { data: item } = await supabase.from('menu_items').select('branch').eq('id', id).single()
+    if (!item) return Response.json({ error: 'produit ma kaynch' }, { status: 404 })
+    if (item.branch !== 'makla') return Response.json({ error: 'sizes ghir f makla' }, { status: 400 })
+
+    if (sizes === null) {
+      update.sizes = null
+    } else {
+      if (!Array.isArray(sizes)) return Response.json({ error: 'sizes ghalet' }, { status: 400 })
+      const allowed = ['صغير', 'متوسط', 'كبير']
+      const clean = sizes
+        .filter(s => allowed.includes(s?.label) && Number(s.price) > 0)
+        .map(s => ({ label: s.label, price: Number(s.price) }))
+        .filter((s, i, arr) => arr.findIndex(x => x.label === s.label) === i)
+        .sort((a, b) => allowed.indexOf(a.label) - allowed.indexOf(b.label))
+
+      if (clean.length < 2) return Response.json({ error: 'khass 3la l a9al jouj sizes b taman' }, { status: 400 })
+
+      update.sizes = clean
+      update.price = Math.min(...clean.map(s => s.price))
     }
   }
 
