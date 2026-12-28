@@ -7,7 +7,6 @@ const LINKS = [
   { href: '/electroniques', label: '📱 إلكترونيات' },
   { href: '/kotob', label: '📚 كتب' },
   { href: '/wroud', label: '🌹 ورود' },
-  { href: '/cakes', label: '🎂 كيك' },
   { href: '/jutia', label: '🧺 الجوطية' },
   { href: '/ay-haja', label: '📦 أي حاجة' },
   { href: '/checkout', label: '🧾 طلباتي' },

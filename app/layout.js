@@ -1,6 +1,7 @@
 import './globals.css'
 import { Tajawal } from 'next/font/google'
 import SiteChrome from './SiteChrome'
+import RateNotification from './RateNotification'
 
 const tajawal = Tajawal({
   subsets: ['arabic'],
@@ -22,6 +23,7 @@ export default function RootLayout({ children }) {
     <html lang="ar" dir="rtl">
       <body className={`bg-[#FFF7ED] ${tajawal.className}`}>
         <SiteChrome>{children}</SiteChrome>
+        <RateNotification />
       </body>
     </html>
   )

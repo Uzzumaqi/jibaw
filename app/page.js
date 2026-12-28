@@ -219,6 +219,8 @@ export default function Home() {
   const [jutiaItems, setJutiaItems] = useState(DEMO_JUTIA)
   const [popular, setPopular] = useState([])
   const [addedId, setAddedId] = useState(null)
+  const [showCart, setShowCart] = useState(false)
+  const [cartQty, setCartQty] = useState(0)
   const [ph, setPh] = useState('')
   const [glow, setGlow] = useState(null)
   const [addressMode, setAddressMode] = useState('address')
@@ -228,7 +230,11 @@ export default function Home() {
   const recorderRef = useRef(null)
   const chunksRef = useRef([])
   const timerRef = useRef(null)
+  const cartTimerRef = useRef(null)
   const fileRef = useRef(null)
+  const jutiaRef = useRef(null)
+  const jutiaPauseRef = useRef(0)
+  const jutiaDragRef = useRef(null)
 
   useEffect(() => {
     const update = () => setIsOpen(getJibawStatus().isOpen)
@@ -248,6 +254,16 @@ export default function Home() {
       .then(({ data }) => { if (data && data.length) setJutiaItems(data) })
     supabase.from('menu_items').select('*').eq('branch', 'makla').eq('is_available', true).limit(8)
       .then(({ data }) => { if (data) setPopular(data) })
+  }, [])
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      const el = jutiaRef.current
+      if (!el || Date.now() < jutiaPauseRef.current) return
+      el.scrollLeft += 0.7
+      if (el.scrollLeft >= el.scrollWidth / 2) el.scrollLeft = 0
+    }, 30)
+    return () => clearInterval(t)
   }, [])
 
   useEffect(() => {
@@ -284,6 +300,25 @@ export default function Home() {
     return [...arr, ...arr]
   })()
 
+  function jutiaDragStart(x) {
+    const el = jutiaRef.current
+    if (!el) return
+    jutiaDragRef.current = { x, left: el.scrollLeft, moved: false }
+    jutiaPauseRef.current = Date.now() + 4000
+  }
+
+  function jutiaDragMove(x) {
+    const el = jutiaRef.current
+    const d = jutiaDragRef.current
+    if (!el || !d) return
+    if (Math.abs(x - d.x) > 5) d.moved = true
+    el.scrollLeft = d.left - (x - d.x)
+  }
+
+  function jutiaDragEnd() {
+    setTimeout(() => { jutiaDragRef.current = null }, 50)
+  }
+
   function addToCart(item) {
     let cart = []
     try { cart = JSON.parse(localStorage.getItem('jibaw_cart') || '[]') } catch {}
@@ -295,6 +330,10 @@ export default function Home() {
     window.dispatchEvent(new Event('cart-updated'))
     setAddedId(item.id)
     setTimeout(() => setAddedId(null), 2000)
+    setCartQty(next.reduce((s, i) => s + (i.qty || 1), 0))
+    setShowCart(true)
+    if (cartTimerRef.current) clearTimeout(cartTimerRef.current)
+    cartTimerRef.current = setTimeout(() => setShowCart(false), 4000)
   }
 
   function getLocation() {
@@ -380,6 +419,27 @@ export default function Home() {
     return data.publicUrl
   }
 
+  function openInfos() {
+    if (!anything.trim() && !audioBlob && !photo) {
+      setMsg('كتب شنو بغيتي، ولا صيفط vocal، ولا صورة')
+      return
+    }
+    setMsg('')
+    setShowForm(true)
+  }
+
+  function onFormKeyDown(e) {
+    if (e.key !== 'Enter') return
+    if (!showForm) return
+    const el = e.target
+    if (el.tagName !== 'INPUT') return
+    e.preventDefault()
+    const inputs = [...e.currentTarget.querySelectorAll('input:not([type="file"]):not([disabled])')]
+    const next = inputs[inputs.indexOf(el) + 1]
+    if (next) next.focus()
+    else el.blur()
+  }
+
   async function submit(e) {
     e.preventDefault()
     setMsg('')
@@ -441,24 +501,45 @@ export default function Home() {
   return (
     <div className="w-full max-w-full overflow-x-hidden">
       <style jsx>{`
-        @keyframes jutia-marquee {
-          from { transform: translateX(0); }
-          to { transform: translateX(-50%); }
-        }
-        .jutia-track { animation: jutia-marquee 44s linear infinite; }
-        .jutia-track:hover, .jutia-track:active { animation-play-state: paused; }
         @keyframes error-in {
           from { opacity: 0; transform: translateY(-16px); }
           to { opacity: 1; transform: translateY(0); }
         }
         .error-toast { animation: error-in 0.35s ease-out; }
+        @keyframes error-progress {
+          from { width: 100%; }
+          to { width: 0%; }
+        }
+        .error-progress { animation: error-progress 6s linear forwards; }
       `}</style>
 
+      {showCart && (
+        <a href="/checkout" className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-[#5e5e5e] text-white px-5 py-3 rounded-full font-black shadow-xl whitespace-nowrap">
+          <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 w-auto object-contain" />
+          عرض السلة ({cartQty}) →
+          <span onClick={e => { e.preventDefault(); e.stopPropagation(); setShowCart(false); if (cartTimerRef.current) clearTimeout(cartTimerRef.current) }} className="w-6 h-6 rounded-full grid place-items-center cursor-pointer">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+          </span>
+        </a>
+      )}
+
       {msg && (
-        <div className="error-toast fixed top-3 left-3 right-3 md:left-auto md:right-6 md:w-[380px] z-[100] bg-red-500 text-white rounded-2xl px-4 py-3.5 shadow-2xl flex items-start gap-3">
-          <span className="text-xl shrink-0">⚠️</span>
-          <p className="flex-1 font-black text-sm leading-snug break-words">{msg}</p>
-          <button type="button" onClick={() => setMsg('')} className="shrink-0 w-7 h-7 rounded-full bg-white/20 font-black cursor-pointer">✕</button>
+        <div className="error-toast fixed top-3 left-3 right-3 md:left-auto md:right-6 md:w-[380px] z-[100] bg-white rounded-[20px] shadow-[0_16px_40px_rgba(10,31,68,0.22)] border border-orange-200 overflow-hidden">
+          <div className="flex items-center gap-3 p-3.5">
+            <span className="shrink-0 w-11 h-11 rounded-full bg-[#FFF1E0] grid place-items-center">
+              <span className="w-6 h-6 rounded-full bg-[#FF6B00] text-white grid place-items-center font-black text-sm leading-none">!</span>
+            </span>
+            <div className="flex-1 min-w-0 text-right">
+              <p className="font-black text-[#14213D] text-sm leading-tight">أوبس، كاين مشكل</p>
+              <p className="font-bold text-gray-500 text-[13px] leading-snug mt-0.5 break-words">{msg}</p>
+            </div>
+            <button type="button" aria-label="سد" onClick={() => setMsg('')} className="shrink-0 w-8 h-8 rounded-full bg-orange-50 text-gray-500 cursor-pointer grid place-items-center p-0">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+            </button>
+          </div>
+          <div className="h-1 bg-orange-100">
+            <div key={msg} className="error-progress h-full bg-[#FF6B00] rounded-full" />
+          </div>
         </div>
       )}
 
@@ -487,9 +568,9 @@ export default function Home() {
               <button onClick={() => { setDone(false); setDoneClosed(false); setAnything(''); setAudioBlob(null); setAudioPreview(''); setPhoto(null); setPhotoPreview(''); setShowForm(false); setLocation(null) }} className="mt-3 bg-jibaw text-white px-5 py-2 rounded-full font-bold text-sm cursor-pointer">طلب آخر</button>
             </div>
           ) : (
-            <form onSubmit={submit} className="mt-5 w-full max-w-full">
+            <form onKeyDown={onFormKeyDown} onSubmit={e => { if (!showForm) { e.preventDefault(); openInfos(); return } submit(e) }} className="mt-5 w-full max-w-full">
               <div className="flex items-center gap-1.5 bg-white rounded-full p-2 shadow-lg border border-orange-200 w-full max-w-full box-border overflow-hidden">
-                <button type="button" onClick={() => setShowForm(v => !v)} disabled={loading || recording} title={showForm ? 'سد' : 'كمل الطلب'} className="shrink-0 w-11 h-11 rounded-full bg-[#F97316] text-white font-black text-xl flex items-center justify-center cursor-pointer">
+                <button type="button" onClick={() => showForm ? setShowForm(false) : openInfos()} disabled={loading || recording} title={showForm ? 'سد' : 'كمل الطلب'} className="shrink-0 w-11 h-11 rounded-full bg-[#F97316] text-white font-black text-xl flex items-center justify-center cursor-pointer">
                   <span className={`block transition-transform duration-500 ${showForm ? '-rotate-90' : 'rotate-0'}`}>{loading ? '⏳' : '‹'}</span>
                 </button>
                 <input value={anything} onChange={e => setAnything(e.target.value)} placeholder={ph || 'كتب شنو بغيتي...'} className="flex-1 min-w-0 w-0 bg-transparent outline-none font-bold text-sm placeholder:text-gray-400 px-1 text-right" />
@@ -509,7 +590,7 @@ export default function Home() {
               </div>
 
               {!showForm && !recording && (
-                <p className="mt-2.5 text-xs font-bold text-gray-600 text-center md:text-right">كتب شنو بغيتي و برك على السهم باش تكمل 👈</p>
+                <p className="mt-2.5 text-xs font-bold text-gray-600 text-center md:text-right">كتب شنو بغيتي و برك على Enter ولا السهم باش تكمل 👈</p>
               )}
 
               {recording && (
@@ -629,36 +710,52 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="relative mt-4 rounded-[24px] overflow-hidden text-right w-full box-border bg-[radial-gradient(circle_at_85%_20%,#1B3A6B_0%,#0A1F44_50%,#061633_100%)] p-4 md:px-6 md:py-5 shadow-lg">
-        <span className="absolute top-3 left-4 text-[#FFD166] text-xs pointer-events-none">✦</span>
-        <div className="absolute -top-20 right-1/3 w-56 h-56 rounded-full bg-orange-500/10 blur-2xl pointer-events-none" />
-        <div className="relative md:flex md:items-center md:gap-6">
-          <div className="flex items-center justify-between gap-3 md:shrink-0">
+      <section className="relative mt-4 rounded-[28px] overflow-hidden text-right w-full box-border bg-[linear-gradient(135deg,#FFF7ED_0%,#FFE8D2_55%,#FFD9A8_100%)] border border-orange-200 p-4 md:p-6 shadow-sm">
+        <span className="absolute -top-14 -left-14 w-44 h-44 rounded-full bg-white/60 pointer-events-none" />
+        <span className="absolute -bottom-20 right-1/4 w-56 h-56 rounded-full bg-orange-300/20 pointer-events-none" />
+
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="shrink-0 w-12 h-12 md:w-14 md:h-14 bg-white rounded-2xl shadow-sm grid place-items-center overflow-hidden">
+              <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/logo%20--.jpeg" alt="جوطية" className="w-9 h-9 md:w-11 md:h-11 object-contain" />
+            </span>
             <div className="min-w-0">
-              <h2 className="font-black text-[22px] md:text-[28px] leading-tight text-white whitespace-nowrap">جوطية <span className="text-[#FF7A00]">Jibaw</span></h2>
-              <p className="text-white/90 text-[12px] md:text-[13px] font-bold mt-1 whitespace-nowrap">بيع وشري مع الناس بثمن مزيان</p>
-              <div className="relative inline-block mt-3.5">
-                <span className="absolute -top-2.5 right-4 z-10 bg-[#E63946] text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow">جديد</span>
-                <a href="/jutia" className="flex items-center justify-center gap-2 bg-[#FF7A00] text-white font-black text-sm w-[165px] py-2.5 rounded-full cursor-pointer shadow">
-                  دخل للجوطية
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 12H5" /><path d="M11 18l-6-6 6-6" /></svg>
-                </a>
+              <div className="flex items-center gap-2">
+                <h2 className="font-black text-xl md:text-3xl text-[#14213D] leading-tight whitespace-nowrap">جوطية <span className="text-[#FF6B00]">Jibaw</span></h2>
+                <span className="bg-[#E63946] text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow">جديد</span>
               </div>
-            </div>
-            <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="جوطية Jibaw" loading="lazy" decoding="async" className="w-[92px] h-[92px] md:hidden object-contain mix-blend-lighten shrink-0" />
-          </div>
-          <div dir="ltr" className="relative overflow-hidden mt-4 md:mt-0 md:flex-1 md:min-w-0 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
-            <div className="jutia-track flex gap-2.5 md:gap-3 w-max">
-              {jutiaLoop.map((p, i) => (
-                <a key={p.id + '-' + i} href={String(p.id).startsWith('demo') ? '/jutia' : `/jutia/${p.id}`} className="bg-white rounded-[18px] p-1.5 pb-2.5 text-center cursor-pointer w-[104px] md:w-[170px] shrink-0 block overflow-hidden">
-                  <img src={p.image_url || p.img} alt={p.title} loading="lazy" decoding="async" draggable={false} className="w-full h-24 md:h-[180px] object-cover rounded-[14px] select-none" />
-                  <div className="text-[#111827] text-[12px] font-bold mt-2 truncate">{p.title}</div>
-                  <div className="text-[#FF7A00] text-[13px] font-black whitespace-nowrap">{p.price} درهم</div>
-                </a>
-              ))}
+              <p className="text-gray-600 text-xs md:text-sm font-bold mt-0.5">بيع وشري مع الناس بثمن مزيان، والتوصيل علينا</p>
             </div>
           </div>
-          <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="جوطية Jibaw" loading="lazy" decoding="async" className="hidden md:block w-[120px] h-[140px] object-contain mix-blend-lighten shrink-0" />
+          <a href="/jutia" className="shrink-0 flex items-center gap-1.5 bg-[#14213D] text-white font-black text-sm px-4 md:px-5 py-2.5 rounded-full cursor-pointer shadow active:scale-95 transition">
+            دخل للجوطية
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M19 12H5" /><path d="M11 18l-6-6 6-6" /></svg>
+          </a>
+        </div>
+
+        <div ref={jutiaRef} dir="ltr"
+          onMouseEnter={() => { jutiaPauseRef.current = Date.now() + 999999 }}
+          onMouseLeave={() => { jutiaPauseRef.current = Date.now() + 1500; jutiaDragEnd() }}
+          onTouchStart={() => { jutiaPauseRef.current = Date.now() + 4000 }}
+          onMouseDown={e => jutiaDragStart(e.clientX)}
+          onMouseMove={e => jutiaDragMove(e.clientX)}
+          onMouseUp={jutiaDragEnd}
+          onClickCapture={e => { if (jutiaDragRef.current?.moved) { e.preventDefault(); e.stopPropagation() } }}
+          className="relative overflow-x-auto mt-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)] cursor-grab active:cursor-grabbing select-none">
+          <div className="flex gap-3 w-max px-1">
+            {jutiaLoop.map((p, i) => (
+              <a key={p.id + '-' + i} href={String(p.id).startsWith('demo') ? '/jutia' : `/jutia/${p.id}`} draggable={false}
+                className="group relative shrink-0 w-[132px] md:w-[190px] bg-white rounded-[22px] overflow-hidden border border-orange-100 shadow-sm cursor-pointer transition hover:-translate-y-1 hover:shadow-lg">
+                <img src={p.image_url || p.img} alt={p.title} loading="lazy" decoding="async" draggable={false}
+                  className="w-full h-28 md:h-40 object-cover select-none pointer-events-none transition duration-500 group-hover:scale-105" />
+                <span className="absolute top-2 left-2 bg-white/95 text-[#FF6B00] text-[11px] md:text-xs font-black px-2.5 py-1 rounded-full shadow">{p.price} درهم</span>
+                <div className="p-3 text-right" dir="rtl">
+                  <div className="font-black text-sm text-[#14213D] truncate">{p.title}</div>
+                  <div className="text-gray-400 text-[11px] font-bold mt-0.5 truncate">👤 {p.seller_name || 'JIBAW'} <span className="text-gray-300">|</span> 📍 {p.city || 'بني ملال'}</div>
+                </div>
+              </a>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -682,7 +779,7 @@ export default function Home() {
           ))}
           <a href="/jutia" className="bg-[linear-gradient(160deg,#123A7A_0%,#061633_100%)] border border-[#123A7A] rounded-[20px] p-2.5 md:p-3.5 flex items-center gap-2 md:gap-3 text-right min-w-0 cursor-pointer shadow-sm transition hover:-translate-y-0.5 hover:shadow-md group">
             <div className="w-11 h-11 md:w-14 md:h-14 shrink-0 bg-white rounded-2xl shadow-sm flex items-center justify-center overflow-hidden transition group-hover:scale-105">
-              <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="جوطية" loading="lazy" decoding="async" className="w-8 h-8 md:w-11 md:h-11 object-contain" />
+              <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/logo%20--.jpeg" alt="جوطية" loading="lazy" decoding="async" className="w-8 h-8 md:w-11 md:h-11 object-contain" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-black text-[13px] md:text-base leading-tight text-white">جوطية <span className="text-[#FF7A00]">Jibaw</span></div>
@@ -712,18 +809,17 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
             {popular.map(item => (
-              <div key={item.id} className="bg-[#FFF8F0] rounded-[20px] overflow-hidden border border-orange-100 min-w-0">
-                <a href={`/makla/${item.id}`} className="block">
-                  {item.image_url
-                    ? <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" className="w-full h-32 md:h-40 object-cover" />
-                    : <div className="w-full h-32 md:h-40 bg-[#FFE4C7] flex items-center justify-center text-5xl">🍲</div>}
-                </a>
+              <div key={item.id} className="group relative bg-[#FFF8F0] rounded-[20px] overflow-hidden border border-orange-100 min-w-0 cursor-pointer transition hover:-translate-y-1 hover:shadow-lg">
+                <a href={`/makla/${item.id}`} aria-label={item.name} className="absolute inset-0 z-[1]" />
+                {item.image_url
+                  ? <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" className="w-full h-32 md:h-40 object-cover transition duration-500 group-hover:scale-105" />
+                  : <div className="w-full h-32 md:h-40 bg-[#FFE4C7] flex items-center justify-center text-5xl">🍲</div>}
                 <div className="p-3 text-right">
-                  <a href={`/makla/${item.id}`} className="font-black text-[15px] leading-tight line-clamp-2 block">{item.name}</a>
+                  <div className="font-black text-[15px] leading-tight line-clamp-2">{item.name}</div>
                   <div className="text-gray-500 text-xs font-bold truncate mt-0.5">👤 {item.seller_name || 'Jibaw'} | 📍 {item.city || 'بني ملال'}</div>
                   <div className="flex items-center justify-between mt-2">
                     <div className="text-[#FF6B00] font-black text-lg">{item.price} <span className="text-sm">درهم</span></div>
-                    <button type="button" onClick={() => addToCart(item)} className={`shrink-0 w-9 h-9 rounded-full grid place-items-center cursor-pointer shadow-sm active:scale-90 transition-transform ${addedId === item.id ? 'bg-green-500 text-white' : 'bg-[#FF6B00] text-white'}`}>
+                    <button type="button" onClick={() => addToCart(item)} className={`relative z-[2] shrink-0 w-9 h-9 rounded-full grid place-items-center cursor-pointer shadow-sm active:scale-90 transition-transform ${addedId === item.id ? 'bg-green-500 text-white' : 'bg-[#FF6B00] text-white'}`}>
                       {addedId === item.id
                         ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M20 6L9 17l-5-5" /></svg>
                         : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" className="block"><path d="M12 5v14" /><path d="M5 12h14" /></svg>}
@@ -736,29 +832,48 @@ export default function Home() {
         </section>
       )}
 
-      <section className="rounded-[24px] mt-4 px-4 py-5 md:px-8 md:py-6 w-full max-w-full box-border bg-[linear-gradient(180deg,#0A2A5E_0%,#123A7A_100%)] shadow-sm text-center">
-        <h2 className="text-xl md:text-2xl font-black text-white">كيفاش خدام Jibaw؟</h2>
-        <p className="text-white/70 font-bold text-sm mt-0.5 mb-4">3 خطوات و حاجتك عندك</p>
+      <section className="rounded-[24px] mt-4 px-4 py-5 md:px-6 w-full max-w-full box-border bg-[linear-gradient(135deg,#FFF7ED_0%,#FFE8D2_100%)] border border-orange-200 shadow-sm text-center">
+        <h2 className="text-xl md:text-2xl font-black text-[#14213D]">كيفاش خدام <span className="text-[#FF6B00]">Jibaw</span>؟</h2>
+        <p className="text-gray-500 font-bold text-sm mt-0.5 mb-4">3 خطوات و حاجتك عندك</p>
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-3xl mx-auto">
-          {[
-            ['1', '✍️', 'ختار ولا كتب', 'ختار من الموقع ولا كتب شنو بغيتي'],
-            ['2', '📞', 'كنعيطو ليك', 'كنأكدو الطلب و الثمن معاك'],
-            ['3', '🛵', 'التوصيل لباب دارك', 'و خلص ملي توصلك حاجتك'],
-          ].map(([num, icon, title, sub]) => (
-            <div key={num} className="relative bg-white/10 border border-white/15 rounded-[18px] p-3.5 flex items-center gap-3 text-right">
-              <span className="absolute -top-2 -right-2 w-6 h-6 bg-[#FF6B00] text-white text-xs font-black rounded-full flex items-center justify-center shadow">{num}</span>
-              <span className="w-12 h-12 shrink-0 bg-white rounded-full flex items-center justify-center text-2xl shadow-sm">{icon}</span>
-              <div className="min-w-0">
-                <div className="font-black text-white text-sm md:text-base leading-tight">{title}</div>
-                <div className="text-white/70 text-[11px] md:text-xs font-bold mt-0.5">{sub}</div>
-              </div>
+          <div className="relative bg-white border border-orange-100 rounded-[18px] p-3.5 flex items-center gap-3 text-right shadow-sm">
+            <span className="absolute -top-2 -right-2 w-6 h-6 bg-[#FF6B00] text-white text-xs font-black rounded-full flex items-center justify-center shadow">1</span>
+            <span className="w-12 h-12 shrink-0 bg-[#FFF1E0] rounded-full flex items-center justify-center">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF6B00" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></svg>
+            </span>
+            <div className="min-w-0">
+              <div className="font-black text-[#14213D] text-sm md:text-base leading-tight">ختار ولا كتب</div>
+              <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5">ختار ولا كتب شنو بغيتي</div>
             </div>
-          ))}
+          </div>
+
+          <div className="relative bg-white border border-orange-100 rounded-[18px] p-3.5 flex items-center gap-3 text-right shadow-sm">
+            <span className="absolute -top-2 -right-2 w-6 h-6 bg-[#FF6B00] text-white text-xs font-black rounded-full flex items-center justify-center shadow">2</span>
+            <span className="w-12 h-12 shrink-0 bg-[#FFF1E0] rounded-full flex items-center justify-center">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="#FF6B00" className="block"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.4 21 3 13.6 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z" /></svg>
+            </span>
+            <div className="min-w-0">
+              <div className="font-black text-[#14213D] text-sm md:text-base leading-tight">كنعيطو ليك</div>
+              <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5">كنأكدو الطلب و الثمن معاك</div>
+            </div>
+          </div>
+
+          <div className="relative bg-white border border-orange-100 rounded-[18px] p-3.5 flex items-center gap-3 text-right shadow-sm">
+            <span className="absolute -top-2 -right-2 w-6 h-6 bg-[#FF6B00] text-white text-xs font-black rounded-full flex items-center justify-center shadow">3</span>
+            <span className="w-12 h-12 shrink-0 bg-[#FFF1E0] rounded-full flex items-center justify-center">
+              <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#FF6B00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="block"><circle cx="5" cy="18" r="3" /><circle cx="19" cy="18" r="3" /><path d="M5 18h4l2-6h4" /><path d="M11 12l2.5 6H19" /><path d="M15 6h2l2 6" /><path d="M6 8h4" /></svg>
+            </span>
+            <div className="min-w-0">
+              <div className="font-black text-[#14213D] text-sm md:text-base leading-tight">التوصيل لباب دارك</div>
+              <div className="text-gray-500 text-[11px] md:text-xs font-bold mt-0.5">و خلص ملي توصلك حاجتك</div>
+            </div>
+          </div>
         </div>
-      </section>
       <section className="bg-[#FFE4C7] rounded-[24px] mt-4 p-6 text-center">
         <div className="font-black text-[#FF6B00] text-xl">خليك مرتاح... <span className="text-black">جيب او!</span> هنا باش يجيب ليك كلشي</div>
         <div className="text-gray-700 font-bold mt-1">أكثر من 100 طلب تم توصيله بنجاح في بني ملال</div>
+      </section>
       </section>
     </div>
   )

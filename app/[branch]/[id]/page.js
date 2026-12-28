@@ -19,6 +19,29 @@ const BRANCHES = {
 
 const getSizes = item => Array.isArray(item?.sizes) ? item.sizes.filter(s => s?.label && Number(s.price) > 0) : []
 
+function ErrorToast({ msg, onClose }) {
+  if (!msg) return null
+  return (
+    <div className="error-toast fixed top-3 left-3 right-3 md:left-auto md:right-6 md:w-[380px] z-[100] bg-white rounded-[20px] shadow-[0_16px_40px_rgba(10,31,68,0.22)] border border-orange-200 overflow-hidden">
+      <div className="flex items-center gap-3 p-3.5">
+        <span className="shrink-0 w-11 h-11 rounded-full bg-[#FFF1E0] grid place-items-center">
+          <span className="w-6 h-6 rounded-full bg-[#FF6B00] text-white grid place-items-center font-black text-sm leading-none">!</span>
+        </span>
+        <div className="flex-1 min-w-0 text-right">
+          <p className="font-black text-[#14213D] text-sm leading-tight">أوبس، كاين مشكل</p>
+          <p className="font-bold text-gray-500 text-[13px] leading-snug mt-0.5 break-words">{msg}</p>
+        </div>
+        <button type="button" aria-label="سد" onClick={onClose} className="shrink-0 w-8 h-8 rounded-full bg-orange-50 text-gray-500 cursor-pointer grid place-items-center p-0">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+        </button>
+      </div>
+      <div className="h-1 bg-orange-100">
+        <div key={msg} className="error-progress h-full bg-[#FF6B00] rounded-full" />
+      </div>
+    </div>
+  )
+}
+
 export default function ProductPage() {
   const { branch, id } = useParams()
   const [item, setItem] = useState(null)
@@ -62,6 +85,30 @@ export default function ProductPage() {
     const t = setInterval(update, 60000)
     return () => clearInterval(t)
   }, [])
+
+  useEffect(() => {
+    if (!buyMsg && !ratingMsg) return
+    const t = setTimeout(() => { setBuyMsg(''); setRatingMsg('') }, 6000)
+    return () => clearTimeout(t)
+  }, [buyMsg, ratingMsg])
+
+  useEffect(() => {
+    if (!showBuy) return
+    const y = window.scrollY
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${y}px`
+    document.body.style.left = '0'
+    document.body.style.right = '0'
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.position = ''
+      document.body.style.top = ''
+      document.body.style.left = ''
+      document.body.style.right = ''
+      document.body.style.overflow = ''
+      window.scrollTo(0, y)
+    }
+  }, [showBuy])
 
   function goTo(i) {
     const el = scrollRef.current
@@ -155,9 +202,21 @@ export default function ProductPage() {
     cartTimerRef.current = setTimeout(() => setShowCart(false), 4000)
   }
 
+  function onBuyKeyDown(e) {
+    if (e.key !== 'Enter') return
+    const el = e.target
+    if (el.tagName !== 'INPUT') return
+    e.preventDefault()
+    const inputs = [...e.currentTarget.querySelectorAll('input:not([disabled])')]
+    const next = inputs[inputs.indexOf(el) + 1]
+    if (next) next.focus()
+    else el.blur()
+  }
+
   async function buyNow(e) {
     e.preventDefault()
     setBuyMsg('')
+    if (!buyForm.name.trim()) { setBuyMsg('يرجى كتابة الاسم الكامل'); return }
     let phone = buyForm.phone.replace(/[\s\-\.]/g, '')
     if (phone.startsWith('+212')) phone = '0' + phone.slice(4)
     if (phone.startsWith('212')) phone = '0' + phone.slice(3)
@@ -183,7 +242,15 @@ export default function ProductPage() {
           note: `Items: ${displayName} x${qty} | ${buyForm.note}${mapsLink ? ` | 📍 Localisation: ${mapsLink}` : ''}`,
           total,
           website: '',
+          items: [{
+            id: item.id,
+            name: displayName,
+            branch: branch,
+            image_url: item.image_url || '',
+            qty: qty,
+          }],
         }),
+        
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.order?.id) { setBuyMsg(data.error || 'حدث خطأ - حاول مرة أخرى'); setBuying(false); return }
@@ -227,6 +294,21 @@ export default function ProductPage() {
 
   return (
     <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5 w-full max-w-full box-border">
+      <style jsx>{`
+        @keyframes error-in {
+          from { opacity: 0; transform: translateY(-16px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .error-toast { animation: error-in 0.35s ease-out; }
+        @keyframes error-progress {
+          from { width: 100%; }
+          to { width: 0%; }
+        }
+        .error-progress { animation: error-progress 6s linear forwards; }
+      `}</style>
+
+      <ErrorToast msg={buyMsg || ratingMsg} onClose={() => { setBuyMsg(''); setRatingMsg('') }} />
+
       {showCart && (
         <Link href="/checkout" className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-[#5e5e5e] text-white px-5 py-3 rounded-full font-black shadow-xl whitespace-nowrap">
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 w-auto object-contain" />
@@ -339,7 +421,7 @@ export default function ProductPage() {
             </button>
           </div>
 
-          <button type="button" onClick={() => setShowBuy(true)} className="w-full h-[52px] flex items-center justify-center gap-2 whitespace-nowrap bg-[#FF6B00] text-white font-black text-base md:text-lg rounded-2xl cursor-pointer shadow-lg shadow-orange-200 mt-3 transition-transform duration-150 active:scale-[0.98]">
+          <button type="button" onClick={() => { setBuyMsg(''); setShowBuy(true) }} className="w-full h-[52px] flex items-center justify-center gap-2 whitespace-nowrap bg-[#FF6B00] text-white font-black text-base md:text-lg rounded-2xl cursor-pointer shadow-lg shadow-orange-200 mt-3 transition-transform duration-150 active:scale-[0.98]">
             {isOpen ? `⚡ شري دابا - ${buyTotal} درهم` : `🌙 طلب دابا - ${buyTotal} درهم`}
           </button>
 
@@ -403,25 +485,24 @@ export default function ProductPage() {
                 ))}
               </div>
               <div className="flex gap-2 mt-3">
-                <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="الكود - مثلا: JIBAW-1234"
+                <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} onKeyDown={e => { if (e.key === 'Enter') submitRating() }} placeholder="الكود - مثلا: JIBAW-1234"
                   className="flex-1 min-w-0 bg-orange-50 rounded-2xl px-4 py-3 font-black text-center outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00]" />
                 <button type="button" onClick={submitRating} className="shrink-0 bg-[#FF6B00] text-white font-black px-5 md:px-6 rounded-2xl cursor-pointer active:scale-[0.98] transition-transform">صيفط</button>
               </div>
-              {ratingMsg && <p className="text-red-500 font-bold text-sm mt-2">{ratingMsg}</p>}
             </>
           )}
         </div>
       )}
 
       {showBuy && (
-        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end md:items-center justify-center p-0 md:p-3" onClick={() => setShowBuy(false)}>
-          <div className="bg-[linear-gradient(180deg,#FFF7ED_0%,#FFE8D2_100%)] rounded-t-[28px] md:rounded-[28px] w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="max-h-[94vh] overflow-y-auto p-5 m-1.5 [direction:ltr] [&>*]:[direction:rtl] [scrollbar-width:thin] [scrollbar-color:#FF6B00_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[#FF6B00] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
+        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end md:items-center justify-center p-0 md:p-3 overscroll-none" onClick={() => setShowBuy(false)}>
+          <div className="relative bg-[linear-gradient(180deg,#FFF7ED_0%,#FFE8D2_100%)] rounded-t-[28px] md:rounded-[28px] w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
+            <button type="button" aria-label="سد" onClick={() => setShowBuy(false)} className="absolute top-4 left-4 z-20 w-9 h-9 bg-white rounded-full text-gray-500 cursor-pointer shadow grid place-items-center p-0">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+            </button>
+            <div className="max-h-[94dvh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-5 m-1.5 [direction:ltr] [&>*]:[direction:rtl] [scrollbar-width:thin] [scrollbar-color:#FF6B00_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[#FF6B00] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
               <div className="relative text-center">
-                <button type="button" onClick={() => setShowBuy(false)} className="absolute left-0 top-0 w-9 h-9 bg-white rounded-full grid place-items-center font-black text-gray-500 cursor-pointer shadow-sm">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="block"><path d="M18 6L6 18" /><path d="M6 6l12 12" /></svg>
-                </button>
-                <h2 className="font-black text-2xl text-[#14213D]">{isOpen ? '⚡ شري دابا' : '🌙 طلب دابا'}</h2>
+                <h2 className="font-black text-2xl text-[#14213D] px-10">{isOpen ? '⚡ شري دابا' : '🌙 طلب دابا'}</h2>
                 <p className="font-bold text-gray-600 mt-1">
                   {isOpen ? 'عمّر المعلومات و حنا نعيطو ليك للتأكيد' : 'حنا مسدودين دابا، عمّر المعلومات وغادي نعيطو ليك ملي نفتحو مع 09:00'}
                 </p>
@@ -446,9 +527,9 @@ export default function ProductPage() {
                 </div>
               </div>
 
-              <form onSubmit={buyNow} className="space-y-3 mt-4">
-                <input required value={buyForm.name} onChange={e => setBuyForm({ ...buyForm, name: e.target.value })} placeholder="الاسم الكامل *" className={buyInputCls} />
-                <input required type="tel" maxLength={10} inputMode="numeric" value={buyForm.phone} onChange={e => setBuyForm({ ...buyForm, phone: e.target.value.replace(/[^0-9]/g, '') })} placeholder="رقم الهاتف - 0612345678 *" className={buyInputCls} />
+              <form onKeyDown={onBuyKeyDown} onSubmit={buyNow} className="space-y-3 mt-4">
+                <input value={buyForm.name} onChange={e => setBuyForm({ ...buyForm, name: e.target.value })} placeholder="الاسم الكامل *" className={buyInputCls} />
+                <input type="tel" maxLength={10} inputMode="numeric" value={buyForm.phone} onChange={e => setBuyForm({ ...buyForm, phone: e.target.value.replace(/[^0-9]/g, '') })} placeholder="رقم الهاتف - 0612345678 *" className={buyInputCls} />
                 <input value="بني ملال" disabled className={buyInputCls + ' bg-gray-50 text-gray-500'} />
 
                 <div>
@@ -505,7 +586,6 @@ export default function ProductPage() {
                   </div>
                 </div>
 
-                {buyMsg && <p className="text-red-500 font-bold text-sm">{buyMsg}</p>}
                 <button disabled={buying} className="w-full bg-[#FF6B00] text-white py-4 rounded-2xl font-black text-lg cursor-pointer shadow-lg active:scale-[0.98] transition-transform">
                   {buying ? 'جارٍ الإرسال... ⏳' : isOpen ? `أكّد الطلب - ${buyTotal} درهم` : `أكّد الطلب - غادي نعيطو ليك مع 09:00`}
                 </button>

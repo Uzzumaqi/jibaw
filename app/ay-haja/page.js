@@ -1,5 +1,5 @@
 'use client'
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 
 const VOCAL_ICON = 'https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/mic.png'
@@ -33,6 +33,12 @@ export default function AyHaja() {
   const chunksRef = useRef([])
   const timerRef = useRef(null)
   const fileRef = useRef(null)
+
+  useEffect(() => {
+    if (!msg) return
+    const t = setTimeout(() => setMsg(''), 6000)
+    return () => clearTimeout(t)
+  }, [msg])
 
   async function startRecording() {
     try {
@@ -101,6 +107,17 @@ export default function AyHaja() {
     return data.publicUrl
   }
 
+  function onFormKeyDown(e) {
+    if (e.key !== 'Enter') return
+    const el = e.target
+    if (el.tagName !== 'INPUT') return
+    e.preventDefault()
+    const inputs = [...e.currentTarget.querySelectorAll('input:not([type="file"]):not([disabled])')]
+    const next = inputs[inputs.indexOf(el) + 1]
+    if (next) next.focus()
+    else el.blur()
+  }
+
   const submit = async (e) => {
     e.preventDefault()
     setMsg('')
@@ -108,11 +125,11 @@ export default function AyHaja() {
       setMsg('كتب شنو بغيتي، ولا سجل صوتك، ولا صيفط صورة')
       return
     }
+    if (!form.name.trim()) { setMsg('يرجى كتابة الاسم الكامل'); return }
     let cleanPhone = form.phone.replace(/[\s\-\.]/g, '')
     if (cleanPhone.startsWith('+212')) cleanPhone = '0' + cleanPhone.slice(4)
     if (cleanPhone.startsWith('212')) cleanPhone = '0' + cleanPhone.slice(3)
     if (!/^0[567]\d{8}$/.test(cleanPhone)) { setMsg('رقم الهاتف غير صحيح - مثال: 0612345678'); return }
-    if (!form.name.trim()) { setMsg('يرجى كتابة الاسم الكامل'); return }
     if (addressMode === 'address' && !form.address.trim()) { setMsg('يرجى كتابة الحي / العنوان'); return }
     if (addressMode === 'gps' && !location) { setMsg('يرجى إرسال موقعك أولاً، أو اختيار كتابة العنوان'); return }
 
@@ -187,16 +204,33 @@ export default function AyHaja() {
           to { opacity: 1; transform: translateY(0); }
         }
         .error-toast { animation: error-in 0.35s ease-out; }
+        @keyframes error-progress {
+          from { width: 100%; }
+          to { width: 0%; }
+        }
+        .error-progress { animation: error-progress 6s linear forwards; }
       `}</style>
 
       <span className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-orange-400/20 pointer-events-none" />
       <span className="absolute -bottom-24 left-10 w-64 h-64 rounded-full bg-white/25 pointer-events-none" />
 
       {msg && (
-        <div className="error-toast fixed top-3 left-3 right-3 md:left-auto md:right-6 md:w-[380px] z-[100] bg-red-500 text-white rounded-2xl px-4 py-3.5 shadow-2xl flex items-start gap-3">
-          <span className="text-xl shrink-0">⚠️</span>
-          <p className="flex-1 font-black text-sm leading-snug break-words">{msg}</p>
-          <button type="button" onClick={() => setMsg('')} className="shrink-0 w-7 h-7 rounded-full bg-white/20 font-black cursor-pointer">✕</button>
+        <div className="error-toast fixed top-3 left-3 right-3 md:left-auto md:right-6 md:w-[380px] z-[100] bg-white rounded-[20px] shadow-[0_16px_40px_rgba(10,31,68,0.22)] border border-orange-200 overflow-hidden">
+          <div className="flex items-center gap-3 p-3.5">
+            <span className="shrink-0 w-11 h-11 rounded-full bg-[#FFF1E0] grid place-items-center">
+              <span className="w-6 h-6 rounded-full bg-[#FF6B00] text-white grid place-items-center font-black text-sm leading-none">!</span>
+            </span>
+            <div className="flex-1 min-w-0 text-right">
+              <p className="font-black text-[#14213D] text-sm leading-tight">أوبس، كاين مشكل</p>
+              <p className="font-bold text-gray-500 text-[13px] leading-snug mt-0.5 break-words">{msg}</p>
+            </div>
+            <button type="button" aria-label="سد" onClick={() => setMsg('')} className="shrink-0 w-8 h-8 rounded-full bg-orange-50 text-gray-500 cursor-pointer grid place-items-center p-0">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+            </button>
+          </div>
+          <div className="h-1 bg-orange-100">
+            <div key={msg} className="error-progress h-full bg-[#FF6B00] rounded-full" />
+          </div>
         </div>
       )}
 
@@ -210,7 +244,7 @@ export default function AyHaja() {
         <p className="text-gray-600 text-sm mt-1">كتب، سجل صوتك، ولا صيفط صورة... وحنا نجيبوها ليك لباب دارك.</p>
       </div>
 
-      <form onSubmit={submit} className="relative mt-6 bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-orange-200 space-y-4 text-right">
+      <form onKeyDown={onFormKeyDown} onSubmit={submit} className="relative mt-6 bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-orange-200 space-y-4 text-right">
         <div>
           <label className="font-black">شنو بغيتي نجيبو ليك؟</label>
           <textarea rows={4} maxLength={300} value={form.item} onChange={e => setForm({ ...form, item: e.target.value })} placeholder="مثال: بغيت دواء من صيدلية النور..." className="w-full mt-2 p-4 border border-orange-200 rounded-2xl outline-none bg-[#FFF7ED] font-bold placeholder:text-gray-400 focus:ring-2 focus:ring-[#FF6B00] box-border" />

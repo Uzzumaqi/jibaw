@@ -23,6 +23,16 @@ export default function TrackButton() {
         const active = mine
           .map(myO => arr.find(o => o.id === myO.id))
           .filter(o => o && o.status !== 'delivered' && o.status !== 'cancelled')
+        const delivered = mine
+          .map(myO => arr.find(o => o.id === myO.id))
+          .filter(o => o && o.status === 'delivered')
+        if (delivered.length) {
+          const rateOrders = JSON.parse(localStorage.getItem('jibaw_rate_orders') || '[]')
+          const merged = [...delivered.map(o => ({ id: o.id })), ...rateOrders]
+            .filter((o, i, a) => a.findIndex(x => x.id === o.id) === i)
+            .slice(0, 10)
+          localStorage.setItem('jibaw_rate_orders', JSON.stringify(merged))
+        }
         const stillMine = mine.filter(myO => active.some(o => o.id === myO.id))
         if (stillMine.length !== mine.length) {
           localStorage.setItem('jibaw_my_orders', JSON.stringify(stillMine))

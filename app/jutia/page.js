@@ -51,6 +51,24 @@ export default function JutiaPage() {
     try { setFavs(JSON.parse(localStorage.getItem('jutia_favs') || '[]')) } catch {}
   }, [])
 
+  useEffect(() => {
+    if (!showForm) return
+    const y = window.scrollY
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${y}px`
+    document.body.style.left = '0'
+    document.body.style.right = '0'
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.position = ''
+      document.body.style.top = ''
+      document.body.style.left = ''
+      document.body.style.right = ''
+      document.body.style.overflow = ''
+      window.scrollTo(0, y)
+    }
+  }, [showForm])
+
   function toggleFav(id) {
     setFavs(prev => {
       const next = prev.includes(id) ? prev.filter(f => f !== id) : [...prev, id]
@@ -87,6 +105,10 @@ export default function JutiaPage() {
     e.target.value = ''
   }
 
+  function removePhoto(i) {
+    setPhotos(prev => prev.filter((_, x) => x !== i))
+  }
+
   async function submit(e) {
     e.preventDefault()
     setMsg('')
@@ -120,7 +142,7 @@ export default function JutiaPage() {
   return (
     <div className="rounded-3xl overflow-hidden bg-[linear-gradient(180deg,#FFF1E0_0%,#FFF8F0_35%,#FFFFFF_100%)] border border-orange-100 shadow-sm p-3 md:p-5 w-full max-w-full box-border">
       <div className="bg-[linear-gradient(180deg,#0A2A5E_0%,#123A7A_100%)] rounded-[26px] text-center px-4 py-5 md:py-6 shadow-sm">
-        <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/jutia.jpeg" alt="Jutia Jibaw Souqkoum" className="h-24 md:h-32 w-auto object-contain mx-auto mix-blend-lighten" />
+        <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/AA/logo..M..jpeg" alt="Jutia Jibaw Souqkoum" className="h-24 md:h-32 w-auto object-contain mx-auto mix-blend-lighten" />
         <p className="text-white font-bold mt-2 text-sm md:text-base">مع جيب او، بيع و شري لي بغيتي، والتوصيل لباب دارك</p>
       </div>
 
@@ -223,7 +245,7 @@ export default function JutiaPage() {
         </div>
       )}
 
-      <button type="button" onClick={() => { setShowForm(true); setDone(false) }} className="flex items-center justify-center gap-2.5 mx-auto mt-6 bg-[#FF6B00] text-white font-black text-lg px-8 py-3 rounded-2xl cursor-pointer shadow-lg shadow-orange-200">
+      <button type="button" onClick={() => { setShowForm(true); setDone(false); setMsg('') }} className="flex items-center justify-center gap-2.5 mx-auto mt-6 bg-[#FF6B00] text-white font-black text-lg px-8 py-3 rounded-2xl cursor-pointer shadow-lg shadow-orange-200">
         <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0">
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="w-6 h-6 object-contain" />
         </span>
@@ -231,36 +253,52 @@ export default function JutiaPage() {
       </button>
 
       {showForm && (
-        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end md:items-center justify-center p-0 md:p-3" onClick={() => setShowForm(false)}>
-          <div className="bg-[linear-gradient(180deg,#FFF7ED_0%,#FFE8D2_100%)] rounded-t-[28px] md:rounded-[28px] w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="max-h-[94vh] overflow-y-auto p-5 m-1.5 [direction:ltr] [&>*]:[direction:rtl] [scrollbar-width:thin] [scrollbar-color:#FF6B00_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[#FF6B00] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
+        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end md:items-center justify-center p-0 md:p-3 overscroll-none" onClick={() => setShowForm(false)}>
+          <div className="relative bg-[linear-gradient(180deg,#FFF7ED_0%,#FFE8D2_100%)] rounded-t-[28px] md:rounded-[28px] w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
+            <button type="button" aria-label="سد" onClick={() => setShowForm(false)} className="absolute top-4 left-4 z-20 w-9 h-9 bg-white rounded-full text-gray-500 cursor-pointer shadow grid place-items-center p-0">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+            </button>
+            <div className="max-h-[94dvh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-5 m-1.5 [direction:ltr] [&>*]:[direction:rtl] [scrollbar-width:thin] [scrollbar-color:#FF6B00_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[#FF6B00] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
               {done ? (
                 <div className="text-center py-10">
                   <div className="text-6xl">✅</div>
-                  <h2 className="font-black text-xl mt-2">وصلاتنا حاجتك!</h2>
+                  <h2 className="font-black text-xl mt-2 px-10">وصلاتنا حاجتك!</h2>
                   <p className="text-gray-500 font-bold text-sm mt-1">غادي نراجعوها و نعيطو ليك، و ملي توافق غادي تبان في الجوطية.</p>
                   <button type="button" onClick={() => setShowForm(false)} className="mt-4 bg-[#FF6B00] text-white font-black px-6 py-3 rounded-full cursor-pointer">صافي</button>
                 </div>
               ) : (
                 <form onSubmit={submit} className="space-y-4">
                   <div className="relative text-center">
-                    <button type="button" onClick={() => setShowForm(false)} className="absolute left-0 top-0 w-9 h-9 bg-white rounded-full font-black text-gray-500 cursor-pointer shadow-sm">✕</button>
-                    <h2 className="font-black text-2xl md:text-3xl text-[#14213D]">بيع حاجتك في <span className="text-[#FF6B00]">Jibaw</span> 📦</h2>
+                    <h2 className="font-black text-2xl md:text-3xl text-[#14213D] px-10">بيع حاجتك في <span className="text-[#FF6B00]">Jibaw</span> 📦</h2>
                     <p className="font-bold text-gray-600 mt-1">حط صور، حدد الثمن، وحنا نتكلفو بالباقي!</p>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
-                    <button type="button" onClick={() => fileRef.current?.click()} className="col-span-1 row-span-2 relative bg-white rounded-3xl overflow-hidden min-h-[180px] border-4 border-white shadow cursor-pointer">
-                      {photos[0] ? <>
-                        <img src={URL.createObjectURL(photos[0])} alt="الصورة الرئيسية" className="absolute inset-0 w-full h-full object-cover" />
-                        <span className="absolute top-2 right-2 w-7 h-7 bg-[#FF6B00] text-white rounded-full flex items-center justify-center font-black">✓</span>
-                        <span className="absolute bottom-2 right-2 left-2 bg-white/95 rounded-full text-xs font-black py-1">📷 الصورة الرئيسية</span>
-                      </> : <span className="flex flex-col items-center justify-center h-full gap-2 font-black text-gray-600"><span className="w-11 h-11 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-2xl">+</span>الصورة الرئيسية</span>}
-                    </button>
-                    {[1, 2, 3, 4].map(i => (
-                      <button key={i} type="button" onClick={() => fileRef.current?.click()} className="relative aspect-square bg-white/60 border-2 border-dashed border-orange-300 rounded-3xl overflow-hidden cursor-pointer">
-                        {photos[i] ? <img src={URL.createObjectURL(photos[i])} alt="صورة" className="absolute inset-0 w-full h-full object-cover" />
-                        : <span className="flex flex-col items-center justify-center h-full gap-1 text-xs font-black text-gray-600"><span className="w-8 h-8 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-xl">+</span>زيد صورة</span>}
+                    <div className="col-span-1 row-span-2 relative">
+                      <button type="button" onClick={() => fileRef.current?.click()} className="relative bg-white rounded-3xl overflow-hidden min-h-[180px] w-full h-full border-4 border-white shadow cursor-pointer block">
+                        {photos[0] ? <>
+                          <img src={URL.createObjectURL(photos[0])} alt="الصورة الرئيسية" className="absolute inset-0 w-full h-full object-cover" />
+                          <span className="absolute top-2 right-2 w-7 h-7 bg-[#FF6B00] text-white rounded-full flex items-center justify-center font-black">✓</span>
+                          <span className="absolute bottom-2 right-2 left-2 bg-white/95 rounded-full text-xs font-black py-1">📷 الصورة الرئيسية</span>
+                        </> : <span className="flex flex-col items-center justify-center h-full gap-2 font-black text-gray-600"><span className="w-11 h-11 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-2xl">+</span>الصورة الرئيسية</span>}
                       </button>
+                      {photos[0] && (
+                        <button type="button" aria-label="مسح الصورة" onClick={() => removePhoto(0)} className="absolute top-2 left-2 w-7 h-7 bg-red-500 text-white rounded-full cursor-pointer shadow z-10 grid place-items-center p-0">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+                        </button>
+                      )}
+                    </div>
+                    {[1, 2, 3, 4].map(i => (
+                      <div key={i} className="relative">
+                        <button type="button" onClick={() => fileRef.current?.click()} className="relative aspect-square w-full bg-white/60 border-2 border-dashed border-orange-300 rounded-3xl overflow-hidden cursor-pointer block">
+                          {photos[i] ? <img src={URL.createObjectURL(photos[i])} alt="صورة" className="absolute inset-0 w-full h-full object-cover" />
+                          : <span className="flex flex-col items-center justify-center h-full gap-1 text-xs font-black text-gray-600"><span className="w-8 h-8 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-xl">+</span>زيد صورة</span>}
+                        </button>
+                        {photos[i] && (
+                          <button type="button" aria-label="مسح الصورة" onClick={() => removePhoto(i)} className="absolute top-1.5 left-1.5 w-6 h-6 bg-red-500 text-white rounded-full cursor-pointer shadow z-10 grid place-items-center p-0">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+                          </button>
+                        )}
+                      </div>
                     ))}
                   </div>
                   <p className="text-center text-xs font-bold text-gray-500">ⓘ زيد حتى 5 صور {photos.length > 0 && `(${photos.length}/5)`}</p>

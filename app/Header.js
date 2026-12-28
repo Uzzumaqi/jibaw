@@ -43,13 +43,13 @@ export default function Header() {
 
   return (
     <header
-      className={`sticky top-3 z-50 px-3 md:px-6 overflow-visible transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] will-change-[transform,opacity] ${
+      className={`sticky top-3 z-50 w-full max-w-[1440px] mx-auto px-4 md:px-6 xl:px-10 overflow-visible transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] will-change-[transform,opacity] ${
         hidden
           ? '-translate-y-[calc(100%+20px)] opacity-0 pointer-events-none'
           : 'translate-y-0 opacity-100 pointer-events-auto'
       }`}
     >
-      <div className="ml-auto bg-white rounded-[24px] shadow-sm border border-orange-100 px-3 md:px-5 py-2.5 overflow-visible max-w-[1240px]">
+      <div className="w-full bg-white rounded-[24px] shadow-sm border border-orange-100 px-3 md:px-5 py-2.5 overflow-visible">
         <div className="flex items-center gap-2 md:gap-3 overflow-visible">
           <a href="/" className="shrink-0 cursor-pointer">
             <img src="/logo.jpeg" alt="Jibaw" className="h-11 md:h-14 w-auto object-contain mix-blend-multiply" />

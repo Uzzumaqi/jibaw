@@ -20,7 +20,7 @@ export default function SiteChrome({ children }) {
     <>
       <Header />
       <OpenStatus />
-      <div className="min-h-screen max-w-[1280px] mx-auto px-3 md:px-6 py-3">
+      <div className="min-h-screen w-full max-w-[1440px] mx-auto px-4 md:px-6 xl:px-10 py-3">
         <main>{children}</main>
       </div>
       <Footer />

@@ -218,7 +218,9 @@ export default function BranchPage() {
         <Link href="/checkout" className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-[#5e5e5e] text-white px-5 py-3 rounded-full font-black shadow-xl whitespace-nowrap">
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="h-5 w-auto object-contain" />
           عرض السلة ({totalQty}) →
-          <span onClick={e => { e.preventDefault(); e.stopPropagation(); setShowCart(false); if (timerRef.current) clearTimeout(timerRef.current) }} className="w-6 h-6 rounded-full grid place-items-center text-xs cursor-pointer">✕</span>
+          <span onClick={e => { e.preventDefault(); e.stopPropagation(); setShowCart(false); if (timerRef.current) clearTimeout(timerRef.current) }} className="w-6 h-6 rounded-full grid place-items-center cursor-pointer">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+          </span>
         </Link>
       )}
 
@@ -237,7 +239,11 @@ export default function BranchPage() {
         <div className="flex items-center gap-2 bg-white rounded-2xl px-3 py-2 shadow-sm border border-orange-100 flex-1 min-w-0">
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/outils/search%20(1).png" alt="بحث" className="shrink-0 w-5 h-5 object-contain" />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder={`قلب في ${info.title}...`} className="flex-1 min-w-0 outline-none font-bold text-sm placeholder:text-gray-400" />
-          {q && <button type="button" onClick={() => setQ('')} className="shrink-0 w-6 h-6 rounded-full bg-gray-100 text-gray-500 font-black text-xs cursor-pointer">✕</button>}
+          {q && (
+            <button type="button" aria-label="مسح البحث" onClick={() => setQ('')} className="shrink-0 w-6 h-6 rounded-full bg-gray-100 text-gray-500 cursor-pointer grid place-items-center p-0">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+            </button>
+          )}
         </div>
         <button type="button" onClick={() => setShowFilter(!showFilter)} aria-label="فلتر" className={`relative shrink-0 w-11 h-11 rounded-2xl grid place-items-center shadow-sm cursor-pointer active:scale-95 transition ${showFilter || filterActive ? 'bg-[#FF6B00] text-white' : 'bg-white text-gray-700 border border-orange-100'}`}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2" fill="white"/><circle cx="9" cy="17" r="2.2" fill="white"/></svg>
@@ -385,7 +391,9 @@ export default function BranchPage() {
       {showForm && showSell && (
         <div className="fixed inset-0 z-[80] bg-black/60 flex items-end md:items-center justify-center p-0 md:p-3 overscroll-none" onClick={() => setShowForm(false)}>
           <div className="relative bg-[linear-gradient(180deg,#FFF7ED_0%,#FFE8D2_100%)] rounded-t-[28px] md:rounded-[28px] w-full max-w-lg overflow-hidden" onClick={e => e.stopPropagation()}>
-            <button type="button" onClick={() => setShowForm(false)} className="absolute top-4 left-4 z-20 w-9 h-9 bg-white rounded-full font-black text-gray-500 cursor-pointer shadow">✕</button>
+            <button type="button" aria-label="سد" onClick={() => setShowForm(false)} className="absolute top-4 left-4 z-20 w-9 h-9 bg-white rounded-full text-gray-500 cursor-pointer shadow grid place-items-center p-0">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+            </button>
             <div className="max-h-[94dvh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-5 m-1.5 [direction:ltr] [&>*]:[direction:rtl] [scrollbar-width:thin] [scrollbar-color:#FF6B00_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[#FF6B00] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
               {done ? (
                 <div className="text-center py-10">
@@ -409,7 +417,11 @@ export default function BranchPage() {
                           <span className="absolute bottom-2 right-2 left-2 bg-white/95 rounded-full text-xs font-black py-1">📷 الصورة الرئيسية</span>
                         </> : <span className="flex flex-col items-center justify-center h-full gap-2 font-black text-gray-600"><span className="w-11 h-11 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-2xl">+</span>الصورة الرئيسية</span>}
                       </button>
-                      {photos[0] && <button type="button" onClick={() => removePhoto(0)} className="absolute top-2 left-2 w-7 h-7 bg-red-500 text-white rounded-full font-black text-sm cursor-pointer shadow z-10">✕</button>}
+                      {photos[0] && (
+                        <button type="button" aria-label="مسح الصورة" onClick={() => removePhoto(0)} className="absolute top-2 left-2 w-7 h-7 bg-red-500 text-white rounded-full cursor-pointer shadow z-10 grid place-items-center p-0">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+                        </button>
+                      )}
                     </div>
                     {[1, 2, 3, 4].map(i => (
                       <div key={i} className="relative">
@@ -417,7 +429,11 @@ export default function BranchPage() {
                           {photos[i] ? <img src={URL.createObjectURL(photos[i])} alt="صورة" className="absolute inset-0 w-full h-full object-cover" />
                           : <span className="flex flex-col items-center justify-center h-full gap-1 text-xs font-black text-gray-600"><span className="w-8 h-8 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-xl">+</span>زيد صورة</span>}
                         </button>
-                        {photos[i] && <button type="button" onClick={() => removePhoto(i)} className="absolute top-1.5 left-1.5 w-6 h-6 bg-red-500 text-white rounded-full font-black text-xs cursor-pointer shadow z-10">✕</button>}
+                        {photos[i] && (
+                          <button type="button" aria-label="مسح الصورة" onClick={() => removePhoto(i)} className="absolute top-1.5 left-1.5 w-6 h-6 bg-red-500 text-white rounded-full cursor-pointer shadow z-10 grid place-items-center p-0">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>

@@ -36,13 +36,28 @@ export async function POST(req) {
       return Response.json({ error: 'وصلتي للحد الأقصى - 5 طلبات في الساعة - عاود من بعد ساعة ⏳' }, { status: 429 })
     }
 
+    // ===== 3 - LES ITEMS BACH Y9AYEM MEN BA3D =====
+    const items = Array.isArray(body.items)
+      ? body.items
+          .filter(i => i && i.id)
+          .slice(0, 20)
+          .map(i => ({
+            id: i.id,
+            name: i.name || '',
+            branch: i.branch || '',
+            image_url: i.image_url || '',
+            qty: i.qty || 1,
+          }))
+      : []
+
     const { data, error } = await supabase.from('orders').insert([{
       name: body.name,
       phone: phone,
       address: body.address,
       note: body.note || '',
       total: body.total || 0,
-      status: 'new'
+      status: 'new',
+      items: items.length ? items : null
     }]).select().single()
 
     if (error) {
@@ -76,7 +91,10 @@ export async function GET() {
 export async function PATCH(req) {
   try {
     const { id, status } = await req.json()
-    const { error } = await supabase.from('orders').update({ status }).eq('id', id)
+    const patch = { status }
+    // Mli twsal, nsajlo lwa9t bach tban notification dyal rate mor 30min
+    if (status === 'delivered') patch.delivered_at = new Date().toISOString()
+    const { error } = await supabase.from('orders').update(patch).eq('id', id)
     if (error) return Response.json({ error: error.message }, { status: 500 })
     return Response.json({ ok: true })
   } catch (e) {

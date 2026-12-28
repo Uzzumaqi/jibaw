@@ -143,7 +143,14 @@ export default function Checkout() {
           address: finalAddress,
           note: `🛒 الطلب: ${itemsText}${form.note.trim() ? ` | ملاحظة: ${form.note.trim()}` : ''}${mapsLink ? ` | 📍 Localisation: ${mapsLink}` : ''}`,
           total: total,
-          website: ''
+          website: '',
+          items: cart.map(i => ({
+            id: i.item_id || i.id,
+            name: i.name,
+            branch: i.branch,
+            image_url: i.image_url || '',
+            qty: i.qty || 1,
+          }))
         })
       })
       const text = await res.text()
@@ -255,7 +262,10 @@ export default function Checkout() {
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#14213D" strokeWidth="3" strokeLinecap="round" className="block"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
                     </button>
                   </div>
-                  <button type="button" onClick={() => removeItem(item.id)} className="text-red-500 font-black text-xs cursor-pointer">🗑️ مسح</button>
+                  <button type="button" onClick={() => removeItem(item.id)} className="flex items-center gap-1.5 h-9 px-3.5 bg-red-50 border border-red-100 text-red-600 rounded-full font-black text-xs cursor-pointer active:scale-95 active:bg-red-100 transition">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="block"><path d="M3 6h18" /><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
+                    مسح
+                  </button>
                 </div>
               </div>
               <b className="shrink-0 text-[#FF6B00] font-black">{item.price * (item.qty || 1)} <span className="text-xs">درهم</span></b>
