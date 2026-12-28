@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 
-const RATE_DELAY_MIN = 0
+const RATE_DELAY_MIN = 30
 
 const TITLES = {
   makla: 'كي جاتك الماكلة؟ 🍲',
