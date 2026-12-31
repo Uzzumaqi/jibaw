@@ -161,6 +161,21 @@ export default function Admin() {
   const knownOrderIds = useRef(null)
   const audioCtxRef = useRef(null)
 
+  const [chatMessages, setChatMessages] = useState([])
+  const [selectedChat, setSelectedChat] = useState(null)
+  const [chatText, setChatText] = useState('')
+  const [chatHeight, setChatHeight] = useState('70vh')
+  const [isRecording, setIsRecording] = useState(false)
+  const [recordingSeconds, setRecordingSeconds] = useState(0)
+  const [sendingAudio, setSendingAudio] = useState(false)
+  const knownMessageIds = useRef(null)
+  const chatBottomRef = useRef(null)
+  const selectedChatRef = useRef(null)
+  const mediaRecorderRef = useRef(null)
+  const audioChunksRef = useRef([])
+  const recordingTimerRef = useRef(null)
+  const cancelRecordingRef = useRef(false)
+
   useEffect(() => {
     fetch('/api/admin/check').then(r => r.json()).then(d => setIsAdmin(d.isAdmin))
   }, [])
@@ -216,18 +231,59 @@ export default function Admin() {
     } catch {}
   }
 
+  async function loadChatMessages(first = false) {
+    try {
+      const d = await fetch('/api/messages').then(r => r.json())
+      const list = Array.isArray(d) ? d : []
+      const ids = new Set(list.map(m => m.id))
+      if (!first && knownMessageIds.current) {
+        const fresh = list.filter(m => !knownMessageIds.current.has(m.id) && m.sender === 'customer')
+        if (fresh.length > 0) {
+          playSound()
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('💬 رسالة جديدة - Jibaw', { body: fresh[0].image_url ? '📷 صورة' : fresh[0].audio_url ? '🎙️ Vocal' : fresh[0].body })
+          }
+          if (selectedChatRef.current === fresh[0].device_id) {
+            fetch('/api/messages', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ device_id: fresh[0].device_id })
+            })
+          }
+        }
+      }
+      knownMessageIds.current = ids
+      setChatMessages(list)
+    } catch {}
+  }
+
   useEffect(() => {
     if (!isAdmin) return
     loadOrders(true)
+    loadChatMessages(true)
     fetch('/api/jutia').then(r => r.json()).then(d => setJutia(Array.isArray(d) ? d : []))
     fetch('/api/menu').then(r => r.json()).then(d => setMenu(Array.isArray(d) ? d : []))
     const t = setInterval(() => loadOrders(false), 15000)
-    return () => clearInterval(t)
+    const t2 = setInterval(() => loadChatMessages(false), 4000)
+    return () => { clearInterval(t); clearInterval(t2) }
   }, [isAdmin])
 
   useEffect(() => {
     document.title = newOrdersCount > 0 ? `(${newOrdersCount}) طلب جديد - Admin` : 'لوحة التحكم - Jibaw'
   }, [newOrdersCount])
+
+  useEffect(() => {
+    chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [chatMessages, selectedChat])
+
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const update = () => setChatHeight(Math.max(vv.height - 230, 320) + 'px')
+    update()
+    vv.addEventListener('resize', update)
+    return () => vv.removeEventListener('resize', update)
+  }, [])
 
   const login = async (e) => {
     e.preventDefault()
@@ -312,6 +368,135 @@ export default function Admin() {
     }
   }
 
+  const openChat = async (deviceId) => {
+    setSelectedChat(deviceId)
+    selectedChatRef.current = deviceId
+    setChatMessages(prev => prev.map(m =>
+      m.device_id === deviceId && m.sender === 'customer' ? { ...m, is_read: true } : m
+    ))
+    await fetch('/api/messages', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device_id: deviceId })
+    })
+  }
+
+  const renameChat = async () => {
+    const current = selectedConv?.name || ''
+    const name = prompt('سمية هاد الكليان', current)
+    if (name === null) return
+
+    setChatMessages(prev => prev.map(m =>
+      m.device_id === selectedChat ? { ...m, admin_name: name.trim() || null } : m
+    ))
+
+    await fetch('/api/messages', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device_id: selectedChat, admin_name: name })
+    })
+  }
+
+  const deleteChat = async () => {
+    if (!selectedChat) return
+    if (!confirm('واش متأكد بغيتي تمسح هاد المحادثة كاملة؟ غادي تمسح حتى عند الكليان وما غاديش ترجع')) return
+
+    const deviceId = selectedChat
+    const old = chatMessages
+    setChatMessages(prev => prev.filter(m => m.device_id !== deviceId))
+    setSelectedChat(null)
+    selectedChatRef.current = null
+
+    const res = await fetch(`/api/messages?device_id=${encodeURIComponent(deviceId)}`, { method: 'DELETE' })
+    if (!res.ok) {
+      alert('ما تمسحاتش المحادثة - عاود جرب')
+      setChatMessages(old)
+    }
+  }
+
+  const sendChat = async () => {
+    const body = chatText.trim()
+    if (!body || !selectedChat) return
+    setChatText('')
+    const conv = conversations.find(c => c.device_id === selectedChat)
+    const res = await fetch('/api/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device_id: selectedChat, phone: conv?.phone || null, body })
+    })
+    if (res.ok) {
+      const m = await res.json()
+      knownMessageIds.current?.add(m.id)
+      setChatMessages(prev => [...prev, m])
+    } else {
+      alert('ما تصيفطاتش الرسالة - عاود جرب')
+      setChatText(body)
+    }
+  }
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mimeType = MediaRecorder.isTypeSupported('audio/mp4')
+        ? 'audio/mp4'
+        : 'audio/webm;codecs=opus'
+
+      const recorder = new MediaRecorder(stream, { mimeType })
+      audioChunksRef.current = []
+      cancelRecordingRef.current = false
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data)
+      }
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop())
+        clearInterval(recordingTimerRef.current)
+        setIsRecording(false)
+        setRecordingSeconds(0)
+
+        if (cancelRecordingRef.current) return
+
+        const blob = new Blob(audioChunksRef.current, { type: mimeType })
+        if (blob.size < 1000) return
+
+        setSendingAudio(true)
+        const conv = conversations.find(c => c.device_id === selectedChat)
+        const form = new FormData()
+        form.append('device_id', selectedChat)
+        form.append('phone', conv?.phone || '')
+        form.append('audio', blob, mimeType.includes('mp4') ? 'vocal.m4a' : 'vocal.webm')
+
+        const res = await fetch('/api/messages', { method: 'POST', body: form })
+        setSendingAudio(false)
+
+        if (res.ok) {
+          const m = await res.json()
+          knownMessageIds.current?.add(m.id)
+          setChatMessages(prev => [...prev, m])
+        } else {
+          alert('ما تصيفطش الvocal - عاود جرب')
+        }
+      }
+
+      mediaRecorderRef.current = recorder
+      recorder.start()
+      setIsRecording(true)
+      setRecordingSeconds(0)
+      recordingTimerRef.current = setInterval(
+        () => setRecordingSeconds(s => s + 1),
+        1000
+      )
+    } catch {
+      alert('خاصك تعطي الإذن للميكرو باش تصيفط vocal')
+    }
+  }
+
+  const stopRecording = (cancel = false) => {
+    cancelRecordingRef.current = cancel
+    mediaRecorderRef.current?.stop()
+  }
+
   if (isAdmin === null) return <div className="text-center p-10 font-bold">Kan-verifiw... ⏳</div>
 
   if (!isAdmin) return (
@@ -332,6 +517,30 @@ export default function Admin() {
   const menuFiltered = menuFilter === 'all' ? menu : menu.filter(i => (i.status || 'approved') === menuFilter)
   const pendingCount = jutia.filter(i => i.status === 'pending').length
   const menuPendingCount = menu.filter(i => i.status === 'pending').length
+
+  const conversationsMap = new Map()
+  for (const m of [...chatMessages].reverse()) {
+    if (!conversationsMap.has(m.device_id)) {
+      conversationsMap.set(m.device_id, {
+        device_id: m.device_id,
+        phone: m.phone,
+        name: m.admin_name || '',
+        last: m.image_url ? '📷 صورة' : m.audio_url ? '🎙️ Vocal' : m.body,
+        lastAt: m.created_at,
+        unread: 0,
+      })
+    }
+    const c = conversationsMap.get(m.device_id)
+    if (m.phone && !c.phone) c.phone = m.phone
+    if (m.admin_name && !c.name) c.name = m.admin_name
+    if (m.sender === 'customer' && !m.is_read) c.unread++
+  }
+  const conversations = Array.from(conversationsMap.values())
+  const chatUnreadTotal = conversations.reduce((sum, c) => sum + c.unread, 0)
+  const selectedMessages = chatMessages.filter(m => m.device_id === selectedChat)
+  const selectedConv = conversations.find(c => c.device_id === selectedChat)
+  const firstChatChar = chatText.match(/[A-Za-z\u0600-\u06FF]/)?.[0]
+  const chatIsArabic = firstChatChar ? /[\u0600-\u06FF]/.test(firstChatChar) : true
 
   const offerItems = [
     ...menu
@@ -441,14 +650,153 @@ export default function Admin() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
         <button onClick={() => { setTab('orders'); setNewOrdersCount(0) }} className={`py-3 px-2 rounded-2xl font-black text-sm ${tab === 'orders' ? 'bg-jibaw text-white' : 'bg-white'}`}>📦 الطلبات ({orders.length})</button>
+        <button onClick={() => setTab('chat')} className={`relative py-3 px-2 rounded-2xl font-black text-sm ${tab === 'chat' ? 'bg-jibaw text-white' : 'bg-white'}`}>
+          💬 المحادثات
+          {chatUnreadTotal > 0 && (
+            <span className="absolute -top-1.5 -left-1.5 bg-red-500 text-white text-xs font-black rounded-full min-w-6 h-6 px-1.5 grid place-items-center">
+              {chatUnreadTotal}
+            </span>
+          )}
+        </button>
         <button onClick={() => setTab('offers')} className={`py-3 px-2 rounded-2xl font-black text-sm ${tab === 'offers' ? 'bg-jibaw text-white' : 'bg-white'}`}>🔥 العروض ({featuredCount})</button>
         <button onClick={() => setTab('menu')} className={`py-3 px-2 rounded-2xl font-black text-sm ${tab === 'menu' ? 'bg-jibaw text-white' : 'bg-white'}`}>🏪 les branches {menuPendingCount > 0 && `(${menuPendingCount} جديد)`}</button>
         <button onClick={() => setTab('jutia')} className={`py-3 px-2 rounded-2xl font-black text-sm ${tab === 'jutia' ? 'bg-jibaw text-white' : 'bg-white'}`}>🧺 الجوطية {pendingCount > 0 && `(${pendingCount} جديد)`}</button>
       </div>
 
-      {tab === 'offers' ? (
+      {tab === 'chat' ? (
+        <div className="bg-white rounded-2xl shadow overflow-hidden flex flex-col md:flex-row" style={{ height: chatHeight }}>
+          <div className={`${selectedChat ? 'hidden md:block' : 'block'} w-full md:w-80 shrink-0 border-l border-orange-100 overflow-y-auto`}>
+            {conversations.length === 0 && (
+              <div className="p-8 text-center font-bold text-gray-400">ما كاينة حتى محادثة</div>
+            )}
+            {conversations.map(c => (
+              <button
+                key={c.device_id}
+                onClick={() => openChat(c.device_id)}
+                className={`w-full text-right p-4 border-b border-orange-50 cursor-pointer ${selectedChat === c.device_id ? 'bg-orange-50' : 'bg-white'}`}
+              >
+                <span className="flex justify-between items-center gap-2">
+                  <span className="min-w-0">
+                    <b className="block truncate text-[#14213D]">{c.name || c.phone || 'بدون رقم'}</b>
+                    {c.name && <small className="block text-gray-400 font-bold" dir="ltr">{c.phone}</small>}
+                  </span>
+                  {c.unread > 0 && (
+                    <span className="bg-red-500 text-white text-xs font-black rounded-full px-2 py-0.5">{c.unread}</span>
+                  )}
+                </span>
+                <span className="block text-gray-500 text-sm truncate mt-1">{c.last}</span>
+                <span className="block text-gray-400 text-xs mt-1">{new Date(c.lastAt).toLocaleString('fr-FR')}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className={`${selectedChat ? 'flex' : 'hidden md:flex'} flex-1 flex-col min-w-0`}>
+            {!selectedChat ? (
+              <div className="flex-1 grid place-items-center font-bold text-gray-400">اختار محادثة</div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2 p-3 border-b border-orange-100 bg-orange-50">
+                  <button onClick={renameChat} className="text-right cursor-pointer min-w-0">
+                    <b className="block truncate">{selectedConv?.name || selectedConv?.phone || 'بدون رقم'} ✏️</b>
+                    {selectedConv?.name && (
+                      <small className="block text-gray-500 font-bold" dir="ltr">{selectedConv.phone}</small>
+                    )}
+                  </button>
+                  <div className="flex gap-2 shrink-0">
+                    {selectedConv?.phone && (
+                      <>
+                        <a href={`tel:${selectedConv.phone}`} className="px-3 py-1 rounded-full font-bold text-sm bg-gray-800 text-white">📞 عيط</a>
+                        <a href={`https://wa.me/212${String(selectedConv.phone).replace(/^0/, '')}`} target="_blank" rel="noreferrer" className="px-3 py-1 rounded-full font-bold text-sm bg-green-500 text-white">واتساب</a>
+                      </>
+                    )}
+                    <button onClick={deleteChat} className="px-3 py-1 rounded-full font-bold text-sm bg-red-100 text-red-600 border border-red-200 cursor-pointer">🗑️</button>
+                    <button onClick={() => { setSelectedChat(null); selectedChatRef.current = null }} className="md:hidden px-3 py-1 rounded-full font-bold text-sm bg-white border border-orange-200">رجوع</button>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2 bg-[#FFF7ED]">
+                  {selectedMessages.map(m => (
+                    <div
+                      key={m.id}
+                      className={`max-w-[75%] rounded-2xl px-3.5 py-2.5 ${
+                        m.sender === 'admin'
+                          ? 'self-end bg-[#FF6B00] text-white rounded-br-md'
+                          : 'self-start bg-white border border-orange-100 text-[#14213D] rounded-bl-md'
+                      }`}
+                    >
+                      {m.image_url ? (
+                        <a href={m.image_url} target="_blank" rel="noreferrer" className="block">
+                          <img src={m.image_url} alt="صورة" className="w-[220px] max-w-full rounded-xl" />
+                        </a>
+                      ) : m.audio_url ? (
+                        <audio controls src={m.audio_url} className="w-[220px] max-w-full" />
+                      ) : (
+                        <p
+                          className="font-bold break-words"
+                          style={{ textAlign: /[\u0600-\u06FF]/.test(m.body || '') ? 'right' : 'left' }}
+                        >
+                          {m.body}
+                        </p>
+                      )}
+                      <small className="opacity-70">
+                        {new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                      </small>
+                    </div>
+                  ))}
+                  <div ref={chatBottomRef} />
+                </div>
+
+                {isRecording ? (
+                  <div className="flex items-center gap-2 p-3 bg-white border-t border-orange-100">
+                    <button
+                      onClick={() => stopRecording(true)}
+                      className="w-11 h-11 shrink-0 rounded-full bg-red-50 text-red-600 font-black cursor-pointer"
+                    >
+                      🗑️
+                    </button>
+                    <div className="flex-1 flex items-center gap-2 bg-red-50 rounded-full px-4 py-3 font-black text-red-600">
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+                      كيتسجل... {Math.floor(recordingSeconds / 60)}:{String(recordingSeconds % 60).padStart(2, '0')}
+                    </div>
+                    <button
+                      onClick={() => stopRecording(false)}
+                      className="bg-[#FF6B00] text-white px-6 py-3 rounded-full font-black cursor-pointer"
+                    >
+                      صيفط
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2 p-3 bg-white border-t border-orange-100">
+                    <input
+                      value={chatText}
+                      onChange={e => setChatText(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter') sendChat() }}
+                      onFocus={e => setTimeout(() => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350)}
+                      placeholder="اكتب الجواب..."
+                      dir={chatIsArabic ? 'rtl' : 'ltr'}
+                      className="flex-1 min-w-0 p-3 bg-[#FFF7ED] border border-orange-100 rounded-full font-bold outline-none"
+                      style={{ textAlign: chatIsArabic ? 'right' : 'left' }}
+                    />
+                    {chatText.trim() ? (
+                      <button onClick={sendChat} className="bg-[#FF6B00] text-white px-6 rounded-full font-black cursor-pointer">صيفط</button>
+                    ) : (
+                      <button
+                        onClick={startRecording}
+                        disabled={sendingAudio}
+                        className="w-12 h-12 shrink-0 rounded-full bg-[#FF6B00] text-white text-xl cursor-pointer disabled:opacity-50"
+                      >
+                        {sendingAudio ? '⏳' : '🎙️'}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      ) : tab === 'offers' ? (
         <>
           <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 font-bold text-sm">
             🔥 العروض المحددة: {featuredCount} / 5
