@@ -10,6 +10,7 @@ const LINKS = [
   { href: '/jutia', label: '🧺 الجوطية' },
   { href: '/ay-haja', label: '📦 أي حاجة' },
   { href: '/checkout', label: '🧾 طلباتي' },
+  { href: '/privacy', label: '🔒 سياسة الخصوصية' },
 ]
 
 export default function Footer() {
@@ -43,7 +44,8 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-orange-200/70 mt-4 pt-3 text-center text-[11px] md:text-xs font-bold text-gray-500">
-          © {new Date().getFullYear()} Jibaw - بني ملال • صاوبناه بحب ف بني ملال ❤️
+          © {new Date().getFullYear()} Jibaw - بني ملال • صاوبناه بحب ف بني ملال ❤️ •{' '}
+          <Link href="/privacy" className="hover:text-[#FF6B00] underline underline-offset-2">سياسة الخصوصية</Link>
         </div>
       </div>
     </footer>

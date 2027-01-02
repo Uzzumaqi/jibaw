@@ -17,7 +17,7 @@ export default function OpenStatus() {
   if (!status || pathname?.startsWith('/admin')) return null
 
   return (
-    <div className="max-w-[1280px] mx-auto px-3 md:px-6 pt-6 md:pt-8">
+    <div className="max-w-[1280px] mx-auto px-3 md:px-6 pt-1 md:pt-1">
       <style jsx>{`
         @keyframes soft-pulse {
           0%, 100% { opacity: 0.35; transform: scale(0.85); }

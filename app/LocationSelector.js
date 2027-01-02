@@ -26,7 +26,7 @@ export default function LocationSelector() {
       </button>
 
       {open && (
-        <div className="absolute top-full mt-2 right-0 w-52 bg-white border border-orange-200 rounded-2xl shadow-xl p-2 z-[60]">
+        <div className="absolute top-full mt-2 left-0 w-52 bg-white border border-orange-200 rounded-2xl shadow-xl p-2 z-[60]">
           <div className="flex items-center justify-between gap-2 bg-orange-50 border border-orange-200 rounded-xl px-3 py-2.5">
             <span className="font-black text-sm text-gray-800">📍 بني ملال</span>
           </div>

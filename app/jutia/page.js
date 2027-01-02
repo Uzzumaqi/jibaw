@@ -39,6 +39,7 @@ export default function JutiaPage() {
   const [favOnly, setFavOnly] = useState(false)
   const [imgIdx, setImgIdx] = useState({})
   const [showForm, setShowForm] = useState(false)
+  const [preview, setPreview] = useState(null)
   const [sending, setSending] = useState(false)
   const [msg, setMsg] = useState('')
   const [done, setDone] = useState(false)
@@ -245,7 +246,7 @@ export default function JutiaPage() {
         </div>
       )}
 
-      <button type="button" onClick={() => { setShowForm(true); setDone(false); setMsg('') }} className="flex items-center justify-center gap-2.5 mx-auto mt-6 bg-[#FF6B00] text-white font-black text-lg px-8 py-3 rounded-2xl cursor-pointer shadow-lg shadow-orange-200">
+      <button type="button" onClick={() => { setShowForm(true); setDone(false); setMsg(''); setPreview(null) }} className="flex items-center justify-center gap-2.5 mx-auto mt-6 bg-[#FF6B00] text-white font-black text-lg px-8 py-3 rounded-2xl cursor-pointer shadow-lg shadow-orange-200">
         <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0">
           <img src="https://gxxccrmlatsodzohzcsn.supabase.co/storage/v1/object/public/products/shopping.png" alt="Jibaw" className="w-6 h-6 object-contain" />
         </span>
@@ -274,7 +275,7 @@ export default function JutiaPage() {
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <div className="col-span-1 row-span-2 relative">
-                      <button type="button" onClick={() => fileRef.current?.click()} className="relative bg-white rounded-3xl overflow-hidden min-h-[180px] w-full h-full border-4 border-white shadow cursor-pointer block">
+                      <button type="button" onClick={() => photos[0] ? setPreview(0) : fileRef.current?.click()} className="relative bg-white rounded-3xl overflow-hidden min-h-[180px] w-full h-full border-4 border-white shadow cursor-pointer block">
                         {photos[0] ? <>
                           <img src={URL.createObjectURL(photos[0])} alt="الصورة الرئيسية" className="absolute inset-0 w-full h-full object-cover" />
                           <span className="absolute top-2 right-2 w-7 h-7 bg-[#FF6B00] text-white rounded-full flex items-center justify-center font-black">✓</span>
@@ -289,7 +290,7 @@ export default function JutiaPage() {
                     </div>
                     {[1, 2, 3, 4].map(i => (
                       <div key={i} className="relative">
-                        <button type="button" onClick={() => fileRef.current?.click()} className="relative aspect-square w-full bg-white/60 border-2 border-dashed border-orange-300 rounded-3xl overflow-hidden cursor-pointer block">
+                        <button type="button" onClick={() => photos[i] ? setPreview(i) : fileRef.current?.click()} className="relative aspect-square w-full bg-white/60 border-2 border-dashed border-orange-300 rounded-3xl overflow-hidden cursor-pointer block">
                           {photos[i] ? <img src={URL.createObjectURL(photos[i])} alt="صورة" className="absolute inset-0 w-full h-full object-cover" />
                           : <span className="flex flex-col items-center justify-center h-full gap-1 text-xs font-black text-gray-600"><span className="w-8 h-8 bg-orange-100 text-[#FF6B00] rounded-full flex items-center justify-center text-xl">+</span>زيد صورة</span>}
                         </button>
@@ -301,7 +302,7 @@ export default function JutiaPage() {
                       </div>
                     ))}
                   </div>
-                  <p className="text-center text-xs font-bold text-gray-500">ⓘ زيد حتى 5 صور {photos.length > 0 && `(${photos.length}/5)`}</p>
+                  <p className="text-center text-xs font-bold text-gray-500">ⓘ زيد حتى 5 صور {photos.length > 0 && `(${photos.length}/5)`} - برك على صورة باش تشوفها</p>
                   <input ref={fileRef} type="file" accept="image/*" multiple onChange={onPhoto} className="hidden" />
                   <div>
                     <label className="font-black block mb-2">شنو كتبيع؟</label>
@@ -346,6 +347,16 @@ export default function JutiaPage() {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {preview !== null && photos[preview] && (
+        <div className="fixed inset-0 z-[90] bg-black flex items-center justify-center cursor-pointer" onClick={() => setPreview(null)}>
+          <img src={URL.createObjectURL(photos[preview])} alt="الصورة" className="max-w-full max-h-full w-full h-full object-contain" />
+          <button type="button" aria-label="سد" onClick={() => setPreview(null)} className="absolute top-4 right-4 w-11 h-11 bg-white/20 text-white rounded-full cursor-pointer grid place-items-center p-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="block"><path d="M5 5l14 14M19 5L5 19" /></svg>
+          </button>
+          <span className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-white/20 text-white text-xs font-black px-3 py-1 rounded-full">{preview + 1}/{photos.length}</span>
         </div>
       )}
     </div>
